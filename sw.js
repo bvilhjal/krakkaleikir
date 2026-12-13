@@ -3,7 +3,7 @@
 'use strict';
 
 // BEGIN GENERATED (node tools/check.js --write)
-var VERSION = '6a3dcaf5775e';
+var VERSION = '5ad5ee6198f1';
 var FILES = [
   './',
   'audio/animals/credits.json',
@@ -180,7 +180,7 @@ var CLIPS = {
   "audio/da/animal.froskur.mp3": "e155c4e9964022fe",
   "audio/da/animal.hestur.mp3": "291cac150ea75df4",
   "audio/da/animal.hundur.mp3": "8e9f843e37ea426d",
-  "audio/da/animal.kind.mp3": "23f2adb31cd72daf",
+  "audio/da/animal.kind.mp3": "845e4e3b8b53e090",
   "audio/da/animal.koala.mp3": "0a4e9df0c4628d27",
   "audio/da/animal.kottur.mp3": "52f012288466520d",
   "audio/da/animal.kyr.mp3": "1b94b61eb1aeb46f",
@@ -645,7 +645,7 @@ var CLIPS = {
   "audio/da/thing.hufa.mp3": "f6fab1dc83cedc8b",
   "audio/da/thing.hurd.mp3": "1a96c752327a278b",
   "audio/da/thing.hus.mp3": "20f93eec6518191e",
-  "audio/da/thing.iskrem.mp3": "62b3f5fd4f5f794f",
+  "audio/da/thing.iskrem.mp3": "b9ba103fe9444ccf",
   "audio/da/thing.jardarber.mp3": "b2fa16fe0fdde9a0",
   "audio/da/thing.kaka.mp3": "05ff668fc5a2f0b9",
   "audio/da/thing.kerti.mp3": "0cc70b580889594b",

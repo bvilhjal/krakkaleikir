@@ -648,9 +648,15 @@
     WORDS[l] = Object.keys(keys);
   });
 
-  // Synthesis only. Gunnar needs a clearer medial p in api. Jeppe reads
-  // bare tog as the verb, so cue the final glide of the train noun.
-  var SAY_AS = { is: { 'animal.api': 'abi' }, da: { 'thing.lest': 'tåw' } };
+  // Synthesis only. Keep the word on its own for the first-letter game.
+  var SAY_AS = {
+    is: { 'animal.api': 'abi' }, // make the medial p clearer
+    da: {
+      'animal.kind': 'får!',   // stress the sheep noun as in hår
+      'thing.iskrem': 'ís',    // one syllable, as in ris
+      'thing.lest': 'tåw'      // the train noun ends in a glide
+    }
+  };
 
   // phrases spoken as they are; combined sentences are built in audioVocab()
   var PHRASES = [
