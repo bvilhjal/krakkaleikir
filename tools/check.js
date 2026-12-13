@@ -32,7 +32,7 @@ const ctx = {
 ctx.window = ctx;
 vm.createContext(ctx);
 vm.runInContext(read('js/i18n.js'), ctx);
-const { STR, LANGS } = ctx.KL_I18N;
+const { STR, LANGS, WORDS, WORD_KEYS, SAY_AS } = ctx.KL_I18N;
 const VOCAB = {};
 for (const l of LANGS) VOCAB[l] = ctx.KL_I18N.audioVocab(l);
 let RECORD = {};
@@ -47,6 +47,13 @@ for (const l of LANGS) {
   const expected = familyVoices[l] || {}, recorded = RECORD.voice_overrides?.[l] || {};
   for (const key of new Set([...Object.keys(expected), ...Object.keys(recorded)])) {
     if (recorded[key] !== expected[key]) err(`audio/${l}/${key}.mp3 voice changed (run tools/make_audio.py)`);
+  }
+  const cues = SAY_AS[l] || {}, made = RECORD.say_as?.[l] || {};
+  for (const key of new Set([...Object.keys(cues), ...Object.keys(made)])) {
+    if (!VOCAB[l][key] || !cues[key] || made[key] !== cues[key]) err(`audio/${l}/${key}.mp3 pronunciation changed (run tools/make_audio.py)`);
+  }
+  for (const word of WORDS[l]) {
+    if (VOCAB[l][WORD_KEYS[l][word]] !== word) err(`no matching recording for ${l}/${word}`);
   }
 }
 
@@ -94,6 +101,10 @@ ctx.navigator = {};
 vm.runInContext(read('js/art.js'), ctx);
 vm.runInContext(read('js/sound.js'), ctx);
 const animals = ctx.KL_ART.ANIMALS;
+for (const l of LANGS) {
+  const names = ctx.KL_ART.PICTURES.map((id) => VOCAB[l][ctx.KL_ART.nameKey(id)]);
+  if (names.some((s) => !s) || new Set(names).size !== names.length) err(`${l}: each picture needs a distinct recorded name`);
+}
 const sounds = ctx.KL_SOUND;
 for (const id of animals) if (!sounds.animals.includes(id)) err(`sticker '${id}' has no animal sound`);
 for (const id of sounds.animals) if (!animals.includes(id)) err(`animal sound '${id}' has no sticker`);

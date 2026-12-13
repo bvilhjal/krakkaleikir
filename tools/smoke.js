@@ -392,9 +392,19 @@ async function main() {
             const vocab = KL_I18N.audioVocab(l);
             for (const id of ['tolur', 'bokstafir', 'form', 'mynstur', 'klukkan', 'maelingar', 'ordmyndir']) {
               KL.games[id].start({});
+              const heard = new Set();
+              if (id === 'bokstafir') check(KL_I18N.WORDS[l].length >= 100, l + ': at least 100 listening words');
               for (const level of KL.games[id].levels) for (let round = 0; round < 20; round++) {
                 const qs = cfg.makeQuestions(level.id);
                 check(qs.length === 10, id + ': ten questions');
+                if (id === 'bokstafir' && level.id !== 'letters') {
+                  check(new Set(qs.map(q => q.word)).size === 10, l + ': ten distinct listening targets');
+                  for (const q of qs) {
+                    if (heard.size === KL_I18N.WORDS[l].length) heard.clear();
+                    check(!heard.has(q.word), l + ': draw every word before repeating ' + q.word);
+                    heard.add(q.word);
+                  }
+                }
                 if (id === 'ordmyndir') {
                   check(new Set(qs.map((q) => q.target)).size === 10, id + ': ten different targets');
                   check(qs.filter((q) => KL_ART.isThing(q.target)).length === 5, id + ': five animals and five things');
@@ -454,6 +464,15 @@ async function main() {
                     check(q.alpha.join('') === alphabet, where + ': complete alphabet');
                     const answer = answers.find((a) => a.isCorrect).el.textContent;
                     check(answer.toUpperCase() === q.ch && (q.type !== 'first' || q.ch === q.word[0].toUpperCase()), where + ': correct letter');
+                  } else if (id === 'bokstafir') {
+                    const key = cfg.promptSpeech(q)[1];
+                    check(vocab[key] === q.word && cfg.retrySpeech(q)[0] === key && prompt.querySelector('.sound-btn').dataset.wordAudio === key, where + ': prompt, retry and replay say the target');
+                    check(answers.length === 4 && new Set(answers.map(a => a.el.textContent)).size === 4, where + ': distinct words');
+                    check(answers.every(a => vocab[a.speechParts[0]] === a.el.textContent && a.isCorrect === (a.el.textContent === q.word)), where + ': feedback matches each printed word');
+                    if (!key.startsWith('word.')) {
+                      cfg.onCorrect(q, null, prompt);
+                      check(!!prompt.querySelector('.word-art-reveal svg'), where + ': picture appears after the answer');
+                    }
                   } else if (id === 'ordmyndir') {
                     check(q.choices.length === 4 && new Set(q.choices).size === 4, where + ': four distinct choices');
                     const correct = answers.find((a) => a.isCorrect);
@@ -1495,7 +1514,7 @@ async function main() {
               if (btn.textContent !== KL.t('bokstafir.unmute')) return false;
               toggle.click();
               return heard.length === 2 && heard[0] === heard[1] && heard[0] === btn.dataset.wordAudio &&
-                [...document.querySelectorAll('.answer.read')].some(b => 'word.' + b.textContent === heard[0]);
+                [...document.querySelectorAll('.answer.read')].some(b => b.textContent === KL_I18N.audioVocab(KL_I18N.lang())[heard[0]]);
             } finally { KL_TTS.say = say; }
           })()`), lang + ': either sound control plays the word once without changing the question');
           await toMenu();
@@ -1832,8 +1851,22 @@ async function main() {
         await cdp.eval(`KL_I18N.setLang('${lang}'); KL.nav('ordmyndir')`);
         await pickLevel(lv);
         assert(await cdp.eval(`document.querySelectorAll('.q-stage .answer').length === 4 && !!document.querySelector('.animal-prompt')`), 'matching game opens offline in ' + lang);
-        const audio = await cdp.eval(`fetch('audio/${lang}/ordmyndir.${lv === 0 ? 'picture_q' : 'word_q'}.mp3', { headers: { Range: 'bytes=0-63' } }).then(async (r) => ({ status: r.status, length: (await r.arrayBuffer()).byteLength }))`);
+        const audio = await cdp.eval(`fetch('audio/${lang}/ordmyndir.${lv === 0 ? 'picture_q' : 'word_q'}.mp3?replay=1', { headers: { Range: 'bytes=0-63' } }).then(async (r) => ({ status: r.status, length: (await r.arrayBuffer()).byteLength }))`);
         assert(audio.status === 206 && audio.length === 64, 'matching prompt cached in ' + lang);
+        const missing = await cdp.eval(`(async () => {
+          const lang = '${lang}', ctx = new AudioContext();
+          const keys = new Set([...Object.values(KL_I18N.WORD_KEYS[lang]), ...KL_ART.PICTURES.map(KL_ART.nameKey)]);
+          try {
+            for (const key of keys) {
+              const response = await fetch('audio/' + lang + '/' + encodeURIComponent(key) + '.mp3');
+              if (!response.ok) return key;
+              const buffer = await ctx.decodeAudioData(await response.arrayBuffer());
+              if (buffer.duration < 0.1 || !buffer.getChannelData(0).some(x => Math.abs(x) > 0.01)) return key;
+            }
+          } finally { await ctx.close(); }
+          return '';
+        })()`);
+        assert(!missing, 'missing or silent offline word: ' + lang + '/' + missing);
       }
       for (const lang of ['is', 'da']) {
         await toMenu();
@@ -1867,6 +1900,15 @@ async function main() {
       await waitFor(`navigator.serviceWorker.controller !== null`, 'service worker controls the page', 30000);
       await cdp.send('Page.navigate', { url: base + '/tools/listen.html' });
       await waitFor(`location.pathname === '/tools/listen.html' && document.querySelector('#groups .row')`, 'audio review page with clips', 5000);
+      for (const lang of ['is', 'da']) {
+        assert(await cdp.eval(`(() => {
+          document.querySelector('.bar [data-lang="${lang}"]').click();
+          const keys = [...document.querySelectorAll('#groups section:first-child .row')].map(r => r.dataset.key);
+          const all = [...document.querySelectorAll('#groups .row')].map(r => r.dataset.key);
+          return keys.length === KL_I18N.WORDS['${lang}'].length && new Set(all).size === all.length &&
+            all.length === Object.keys(KL_I18N.audioVocab('${lang}')).length;
+        })()`), lang + ': word review includes every listening target and lists each clip once');
+      }
     });
 
     await test('no page errors across the whole run', async () => {

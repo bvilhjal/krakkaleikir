@@ -51,7 +51,7 @@
     ['word.', 'Bókstafir: words'], ['praise.', "Kóli's Icelandic cheers"], ['num.', 'Numbers'],
     ['add.', 'Sums (+)'], ['sub.', 'Sums (−)'], ['miss.', 'Missing (+)'], ['submiss.', 'Missing (−)'], ['time.', 'Clock'],
     ['form.find.', 'Form: find'], ['form.sides.', 'Form: sides'], ['shape.', 'Shapes'],
-    ['animal.', 'Animals'], ['sticker.', 'Stickers'], ['family.', 'Dad and Mom'], ['', 'Questions and phrases']
+    ['animal.', 'Other animals'], ['thing.', 'Other objects'], ['sticker.', 'Stickers'], ['family.', 'Dad and Mom'], ['', 'Questions and phrases']
   ];
   var audio = new Audio();
   var queue = [];
@@ -96,7 +96,8 @@
     var used = {};
     var html = '';
     GROUPS.forEach(function (g) {
-      var mine = keys.filter(function (k) { return !used[k] && (g[0] ? k.indexOf(g[0]) === 0 : true); });
+      var mine = g[0] === 'word.' ? I.WORDS[lang].map(function (w) { return I.WORD_KEYS[lang][w]; }) :
+        keys.filter(function (k) { return !used[k] && (g[0] ? k.indexOf(g[0]) === 0 : true); });
       if (!mine.length) return;
       mine.forEach(function (k) { used[k] = true; });
       html += '<section><h2>' + g[1] + ' <button type="button" class="group">▶ all ' + mine.length + '</button></h2>' +

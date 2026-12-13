@@ -270,7 +270,10 @@
       'thing.stoll': 'stóll', 'thing.bolli': 'bolli', 'thing.skeid': 'skeið', 'thing.sokkur': 'sokkur', 'thing.hufa': 'húfa',
       'thing.vettlingur': 'vettlingur', 'thing.tannbursti': 'tannbursti', 'thing.blyantur': 'blýantur', 'thing.tromma': 'tromma',
       'thing.lest': 'lest', 'thing.hjol': 'hjól', 'thing.jardarber': 'jarðarber', 'thing.pera': 'pera', 'thing.egg': 'egg',
-      'thing.kerti': 'kerti', 'thing.hamar': 'hamar', 'thing.dreki': 'flugdreki', 'thing.rum': 'rúm'
+      'thing.kerti': 'kerti', 'thing.hamar': 'hamar', 'thing.dreki': 'flugdreki', 'thing.rum': 'rúm',
+      'thing.sky': 'ský', 'thing.tungl': 'tungl', 'thing.fjall': 'fjall', 'thing.ostur': 'ostur',
+      'thing.braud': 'brauð', 'thing.lauf': 'laufblað', 'thing.taska': 'taska', 'thing.dukka': 'dúkka',
+      'thing.tjald': 'tjald', 'thing.hurd': 'hurð', 'thing.ur': 'úr', 'thing.gjof': 'gjöf'
     },
     da: {
       'title.menu': 'Krakkaleikir',
@@ -534,7 +537,10 @@
       'thing.stoll': 'stol', 'thing.bolli': 'kop', 'thing.skeid': 'ske', 'thing.sokkur': 'sok', 'thing.hufa': 'hue',
       'thing.vettlingur': 'vante', 'thing.tannbursti': 'tandbørste', 'thing.blyantur': 'blyant', 'thing.tromma': 'tromme',
       'thing.lest': 'tog', 'thing.hjol': 'cykel', 'thing.jardarber': 'jordbær', 'thing.pera': 'pære', 'thing.egg': 'æg',
-      'thing.kerti': 'lys', 'thing.hamar': 'hammer', 'thing.dreki': 'drage', 'thing.rum': 'seng'
+      'thing.kerti': 'lys', 'thing.hamar': 'hammer', 'thing.dreki': 'drage', 'thing.rum': 'seng',
+      'thing.sky': 'sky', 'thing.tungl': 'måne', 'thing.fjall': 'bjerg', 'thing.ostur': 'ost',
+      'thing.braud': 'brød', 'thing.lauf': 'blad', 'thing.taska': 'taske', 'thing.dukka': 'dukke',
+      'thing.tjald': 'telt', 'thing.hurd': 'dør', 'thing.ur': 'ur', 'thing.gjof': 'gave'
     }
   };
 
@@ -584,17 +590,31 @@
   var KEY = 'kl.lang';
   var LANGS = ['is', 'da'];
 
-  // short real words for the listening game (Bókstafir). Real words, not syllables like
-  // "ba": the speech engine spells unknown letter pairs out as abbreviations ("B-A").
-  // Families that differ by one letter (mús / hús / lús) make the hard level.
-  var WORDS = {
-    is: ['mús', 'hús', 'lús', 'hár', 'tár', 'sár', 'kýr', 'dýr', 'api', 'afi', 'amma', 'mamma', 'rós', 'dós',
-         'sól', 'sel', 'bók', 'bak', 'lok', 'rok', 'nef', 'net', 'egg', 'ís', 'já', 'nú', 'þú', 'bú', 'bað', 'búð',
-         'tré', 'ský', 'kaka', 'taka', 'önd', 'hönd', 'bíll', 'fíll', 'pera', 'lamb'],
-    da: ['mus', 'hus', 'bus', 'kat', 'hat', 'is', 'ko', 'so', 'bo', 'bi', 'sol', 'sæl', 'bog', 'tog', 'bil', 'pil',
-         'mor', 'far', 'and', 'ost', 'æg', 'sky', 'ske', 'kop', 'top', 'dør', 'bær', 'hår', 'får', 'tå', 'gå',
-         'sø', 'ja', 'nu', 'du', 'abe', 'fisk', 'gris', 'kage', 'frø']
+  // Bókstafir shares short picture names and their recordings with Orð og myndir.
+  // Add real words for contrasts such as mús / hús / lús and kat / hat / nat.
+  var EXTRA_WORDS = {
+    is: ['lús', 'hár', 'tár', 'sár', 'dýr', 'afi', 'amma', 'mamma', 'rós', 'dós', 'sel', 'bak', 'lok', 'rok',
+         'nef', 'net', 'já', 'nú', 'þú', 'bú', 'bað', 'búð', 'taka', 'hönd', 'lamb', 'jól', 'bál', 'mál', 'nál',
+         'tá', 'þá', 'læri', 'lím', 'rím', 'hani', 'pabbi', 'gata', 'fata', 'sápa', 'kápa', 'poki', 'loki',
+         'súpa', 'lúpa', 'ber', 'fer', 'hér', 'þar', 'lesa', 'sofa', 'róa', 'lóa', 'rósir', 'skóli'],
+    da: ['bus', 'hat', 'so', 'bo', 'sæl', 'pil', 'mor', 'far', 'top', 'bær', 'hår', 'tå', 'gå', 'sø', 'ja', 'nu',
+         'du', 'nat', 'mat', 'ris', 'sne', 'ben', 'ren', 'mad', 'bad', 'glad', 'mave', 'lukke', 'vaske', 'helt',
+         'låne', 'tur', 'bur', 'rød', 'fest', 'sand', 'vand', 'land', 'mand', 'mund', 'rund', 'fin', 'min', 'blå', 'få']
   };
+  var WORDS = {}, WORD_KEYS = {};
+  LANGS.forEach(function (l) {
+    var keys = WORD_KEYS[l] = {};
+    EXTRA_WORDS[l].forEach(function (w) { keys[w] = 'word.' + w; });
+    Object.keys(STR[l]).forEach(function (k) {
+      var w = STR[l][k];
+      if (/^(animal|thing)\./.test(k) && w.length <= 5) keys[w] = k;
+    });
+    WORDS[l] = Object.keys(keys);
+  });
+
+  // Synthesis only. Gunnar needs a clearer medial p in api. Jeppe reads
+  // bare tog as the verb, so cue the final glide of the train noun.
+  var SAY_AS = { is: { 'animal.api': 'abi' }, da: { 'thing.lest': 'tåw' } };
 
   // phrases spoken as they are; combined sentences are built in audioVocab()
   var PHRASES = [
@@ -691,7 +711,7 @@
       if (/^(shape|animal|thing|form\.find|form\.sides)\./.test(k)) v[k] = S[k];
       if (k.indexOf('animal.') === 0) v['sticker.' + k.slice(7)] = fill(S['sticker.new'], { a: S[k] });
     });
-    WORDS[l].forEach(function (w) { v['word.' + w] = w; });
+    EXTRA_WORDS[l].forEach(function (w) { v['word.' + w] = w; });
     Object.keys(FAMILY).forEach(function (id) { if (FAMILY[id].lang === l) v['family.' + id] = FAMILY[id].text; });
     if (l === 'is') PRAISE.forEach(function (p, i) { v['praise.' + i] = p.is; });
     vocabCache[l] = v;
@@ -759,6 +779,7 @@
   window.KL_I18N = {
     lang: lang, setLang: setLang, t: t, fmt: fmt, fill: fill, speechLang: speechLang, apply: apply, onChange: onChange,
     beginRound: beginRound, endRound: endRound,
-    audioVocab: audioVocab, LANGS: LANGS, WORDS: WORDS, STR: STR, PRAISE: PRAISE, HURRA: HURRA, FAMILY: FAMILY
+    audioVocab: audioVocab, LANGS: LANGS, WORDS: WORDS, WORD_KEYS: WORD_KEYS, SAY_AS: SAY_AS,
+    STR: STR, PRAISE: PRAISE, HURRA: HURRA, FAMILY: FAMILY
   };
 })();

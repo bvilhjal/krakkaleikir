@@ -23,10 +23,17 @@
   // animals whose name does not sound like its first letter ("ungi" is said "úngi")
   var NOT_FIRST = { is: ['ungi'], da: [] };
 
-  var WORD_ART = {
-    is: { 'mús': 'mus' },
-    da: { 'mus': 'mus', 'kat': 'kottur', 'gris': 'svin', 'frø': 'froskur', 'fisk': 'fiskur' }
-  };
+  // Both listening levels draw from one shuffled deck per language. If a
+  // round straddles two decks, keep its first words at the back of the next.
+  var remaining = { is: [], da: [] };
+  function drawWords(lang, words) {
+    var deck = remaining[lang];
+    if (deck.length < 10) {
+      var rest = KL.shuffle(words.filter(function (w) { return deck.indexOf(w) < 0; }));
+      remaining[lang] = deck.concat(rest, KL.shuffle(deck));
+    }
+    return remaining[lang].splice(0, 10);
+  }
 
   // how alike two words look: same length, the same letters in the same places,
   // shared letters (mús ~ hús ~ lús rank above dós, which ranks above kaka)
@@ -71,7 +78,7 @@
       });
       return KL.shuffle(qs);
     }
-    return KL.sample(WORDS, 10).map(function (w) { return { type: 'word', word: w }; });
+    return drawWords(lang, WORDS).map(function (w) { return { type: 'word', word: w }; });
   }
 
   // Sound is the only clue in a listening round. Make turning it on an
@@ -97,7 +104,7 @@
       { id: 'hard', labelKey: 'level.hard' }
     ],
     start: function (ctx) {
-      var lang, WORDS;
+      var lang, WORDS, keys;
       KL.runGame({
         ctx: ctx,
         gameId: 'bokstafir',
@@ -105,6 +112,7 @@
         makeQuestions: function (lv) {
           lang = KL_I18N.lang();
           WORDS = KL_I18N.WORDS[lang];
+          keys = KL_I18N.WORD_KEYS[lang];
           return makeQuestions(lv, lang, WORDS);
         },
         promptText: function (q) {
@@ -115,12 +123,12 @@
         promptSpeech: function (q) {
           if (q.type === 'case') return ['bokstafir.match_q'];
           if (q.type === 'first') return ['bokstafir.first_q', KL_ART.nameKey(q.item)];
-          return ['bokstafir.q', 'word.' + q.word];
+          return ['bokstafir.q', keys[q.word]];
         },
         retrySpeech: function (q) {
           if (q.type === 'case') return ['bokstafir.match_q'];
           if (q.type === 'first') return [KL_ART.nameKey(q.item)];
-          return ['word.' + q.word];
+          return [keys[q.word]];
         },
         onCorrect: function (q, _a, promptEl) {
           if (q.type === 'first') {
@@ -130,11 +138,10 @@
             promptEl.appendChild(lbl);
             return;
           }
-          var art = WORD_ART[lang] && WORD_ART[lang][q.word];
-          if (art) {
+          if (q.type === 'word' && !keys[q.word].startsWith('word.')) {
             var badge = document.createElement('div');
             badge.className = 'word-art-reveal';
-            badge.innerHTML = KL_ART.animal(art, 84);
+            badge.innerHTML = KL_ART.picture(keys[q.word].split('.')[1], 84);
             promptEl.appendChild(badge);
           }
         },
@@ -174,7 +181,7 @@
           var again = document.createElement('button');
           again.type = 'button';
           again.className = 'sound-btn';
-          again.dataset.wordAudio = 'word.' + q.word;
+          again.dataset.wordAudio = keys[q.word];
           showSpeaker(again);
           again.addEventListener('click', function () {
             KL.replay(again, 'pulse-once');
@@ -189,7 +196,7 @@
             btn.className = 'answer read';
             btn.textContent = c;
             answersEl.appendChild(btn);
-            return { el: btn, isCorrect: c === q.word, speechParts: ['word.' + c] };
+            return { el: btn, isCorrect: c === q.word, speechParts: [keys[c]] };
           });
         }
       });

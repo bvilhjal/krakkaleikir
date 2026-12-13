@@ -23,7 +23,9 @@ Tölutaflan byrjar í frjálsri könnun. „Finndu tölu“ opnar tíu spurninga
 
 Í Tölum er hvert dýr talið einu sinni. Bankaðu á það aftur til að heyra töluna.
 
-Stafaleikurinn nær yfir allt íslenska og danska stafrófið. Ef slökkt er á hljóðinu í orðaleiknum birtist „Kveikja á hljóði“. Bankaðu á þann takka eða hljóðhnappinn efst til að heyra orðið. Tungumála- og hljóðval virka líka meðan síðan er opin þótt vafrinn leyfi ekki vistun í `localStorage`.
+Stafaleikurinn nær yfir allt íslenska og danska stafrófið. Í hlustunarleiknum eru 100 orð á hvoru máli. Létta og erfiða stigið deila sama orðasafni. Í hverri umferð færðu tíu ný orð þar til öll hafa komið fyrir. Þá er orðunum stokkað upp á nýtt. Þegar þú finnur rétt orð birtist líka mynd ef hún er til.
+
+Ef slökkt er á hljóðinu í orðaleiknum birtist „Kveikja á hljóði“. Bankaðu á þann takka eða hljóðhnappinn efst til að heyra orðið. Tungumála- og hljóðval virka líka meðan síðan er opin þótt vafrinn leyfi ekki vistun í `localStorage`.
 
 Language changes requested during a round take effect at its result screen, or when returning to the menu. A notice shows the pending language; tapping the current language cancels it. Answers, drawings and memory cards stay intact, and each exercise keeps one language throughout. Outside a round, language changes are immediate.
 
@@ -43,7 +45,7 @@ Frjáls teikning í Spegli gefur engar stjörnur. Barnið velur einn af níu lit
 
 Í Mælingum hafa samanburðarmyndir allar sama kvarða og grunnlínu, svo lengri blýantur er í raun lengri á skjánum. Dragðu blýantinn að græna núllmerkinu fyrir ofan reglustikuna; hann smellur á sinn stað og svarhnapparnir opnast. Örvatakkar færa blýantinn líka; Enter eða „Setja við núll“ stillir hann beint. Reglustikan sýnir 0–10 cm. Vigtin er í jafnvægi: leggðu saman merktu lóðin til að finna þyngd pakkans (1–10 kg). Þetta eru myndrænar mælingar; sentímetri á teikningunni er ekki sentímetri á skjánum.
 
-Orð og myndir notar 20 dýr og 36 hluti (bolta, bíl, hús, epli, regnhlíf, bolla, lest, hjól …); hver umferð hefur tíu ólík markorð, fimm dýr og fimm hluti. Í „Orð → mynd“ les Kóli orðið aldrei upp, því barnið á að lesa það; þegar bankað er á mynd segir hún heiti sitt, líka þegar hún er röng. Veldu rétta mynd við orðið eða rétta orðið við myndina. Rétt svar sýnir bæði mynd og orð saman og les heitið upphátt. Báðar leiðir nota stjörnur og límmiða eins og hinir leikirnir.
+Í Orðum og myndum eru myndir af 20 dýrum og 48 hlutum, meðal annars tungli, fjalli, brauði og tjaldi. Í hverri umferð eru tíu ólík markorð, fimm dýr og fimm hlutir. Í „Orð → mynd“ les barnið orðið sjálft. Þegar bankað er á mynd segir Kóli heiti hennar, líka þegar svarið er rangt. Í „Mynd → orð“ velur barnið rétta orðið við myndina. Rétt svar sýnir bæði mynd og orð saman og Kóli les heitið upphátt.
 
 Kóli les spurninguna í talblöðrunni og hreyfir munninn á meðan. Bankaðu á hann til að heyra hana aftur. Hann hrósar á íslensku („Frábært!“, „Geggjað!“, „Jibbí!“), líka í dönsku útgáfunni, þar sem merkingin birtist undir. Rangt svar dofnar og spurningin er lesin aftur. Stjörnurnar (1–3) ráðast af fjölda réttra svara í fyrstu tilraun eða fjölda snúninga í Minni.
 
@@ -63,7 +65,9 @@ Bankaðu á dýr í dýragarðinum til að heyra hljóð þess, líka þegar ný
 
 Þrettán dýrahljóðanna eru hljóðskrár: raunverulegar upptökur frá [Mixkit](https://mixkit.co/license/) (köttur, hundur, kýr, hestur, api, býfluga), kind af Wikimedia Commons (almenningseign) og gervigreindargerðar CC0-skrár frá [SFXMint](https://sfxmint.com/license) (kóali, grís, björn, ljón, önd, fíll). Allar eru geymdar í `audio/animals/`; uppruni, vinnsla og SHA256 eru í `audio/animals/credits.json`. Hin sjö eru leikræn Web Audio-hljóð sem herma eftir dýrunum (sjá `tools/audition.js`).
 
-Raddir foreldra eru stilltar sérstaklega í `FAMILY` í `js/i18n.js`: Gunnar fyrir pabba og Emma Multilingual fyrir mömmu (Christel skilar engu hljóði). `audio/manifest.json` skráir þessi frávik frá rödd Kóla; aðeins viðkomandi skrár eru endurgerðar þegar rödd breytist.
+Raddir foreldra eru stilltar sérstaklega í `FAMILY` í `js/i18n.js`. Gunnar talar fyrir pabba og Emma Multilingual fyrir mömmu.
+
+Bókstafir og Orð og myndir nota sömu upptöku fyrir sama orð. Heiti dýra og hluta með allt að fimm stöfum fara sjálfkrafa í hlustunarleikinn. Önnur orð eru í `EXTRA_WORDS` í `js/i18n.js`. Ef talgervillinn les orð rangt má leiðbeina honum í `SAY_AS` án þess að breyta stafsetningunni sem barnið sér. Til dæmis á danska orðið „tog“ við lestina. `audio/manifest.json` skráir bæði raddval og framburðarleiðbeiningar. Hlusta þarf á nýjar upptökur á `tools/listen.html` til að meta framburðinn.
 
 Allt tal er í tilbúnum mp3-skrám (`audio/<mál>/`), gerðum með talgervli Edge (rödd Kóla: is-IS-Gunnar og da-DK-Jeppe; sjá `tools/make_audio.py`). Heilar setningar eru teknar upp í einu lagi („Hvað eru þrír plús tveir?“, „Klukkan er hálf fjögur.“) og þögnin fremst og aftast í hverri skrá er klippt burt, svo talið flæðir án hléa. Bókstafir notar raunveruleg orð en ekki atkvæði eins og „ba“, sem talgervillinn stafar oft eins og skammstöfun; hvert orð er tekið upp eitt og sér. Danska röddin les stutt lokaorð með punkti sem skammstöfun („Klokken er ti.“ verður „tirsdag“), svo punkturinn er tekinn af dönskum texta áður en hann er lesinn inn. Á `tools/listen.html` (á netinu: https://bvilhjal.github.io/krakkaleikir/tools/listen.html) er hægt að hlusta á allar skrárnar og merkja þær sem hljóma rangt. Ef skrá vantar er Web Speech API notað. Almenn leikjahljóð eru búin til í vafranum með Web Audio API. Hljóðhnappurinn efst slekkur á öllu hljóði, líka tali sem er í gangi.
 

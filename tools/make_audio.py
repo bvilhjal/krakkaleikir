@@ -58,7 +58,7 @@ def load_spec() -> dict:
       for (const [id, p] of Object.entries(I.FAMILY)) {
         (overrides[p.lang] ||= {})['family.' + id] = p.voice;
       }
-      console.log(JSON.stringify({vocab: out, voice_overrides: overrides}));
+      console.log(JSON.stringify({vocab: out, voice_overrides: overrides, say_as: I.SAY_AS}));
     """
     res = subprocess.run(["node", "-e", probe, str(I18N)], capture_output=True, text=True, check=True)
     return json.loads(res.stdout)
@@ -119,7 +119,7 @@ def load_record() -> dict:
         return {}
 
 
-def prune(vocab: dict, record: dict, overrides: dict) -> None:
+def prune(vocab: dict, record: dict, overrides: dict, say_as: dict) -> None:
     """Delete mp3s whose key is gone or whose text/settings changed, so they get (re)generated."""
     same_settings = record.get("settings") == json.loads(json.dumps(SETTINGS))
     for lang in VOICES:
@@ -134,11 +134,12 @@ def prune(vocab: dict, record: dict, overrides: dict) -> None:
                 print(f"  delete {lang}/{mp3.name} (no longer used)")
                 mp3.unlink()
             elif (not same_settings or old.get(key) != v[key]
+                  or record.get("say_as", {}).get(lang, {}).get(key) != say_as.get(lang, {}).get(key)
                   or record.get("voice_overrides", {}).get(lang, {}).get(key) != overrides.get(lang, {}).get(key)):
                 mp3.unlink()
 
 
-async def generate(vocab: dict, overrides: dict) -> int:
+async def generate(vocab: dict, overrides: dict, say_as: dict) -> int:
     ff = ffmpeg_exe()
     tmpdir = Path(tempfile.mkdtemp(prefix="kl_tts_"))
     todo = [(lang, k, t) for lang, v in vocab.items() for k, t in v.items()
@@ -159,7 +160,7 @@ async def generate(vocab: dict, overrides: dict) -> int:
             for voice in ([voice_override] if voice_override else VOICES[lang]):
                 for attempt in range(5):
                     try:
-                        await synth(spoken(text, lang), voice, raw)
+                        await synth(spoken(say_as.get(lang, {}).get(key, text), lang), voice, raw)
                         if raw.exists() and raw.stat().st_size > 1000:
                             ok = True
                             break
@@ -185,11 +186,11 @@ async def generate(vocab: dict, overrides: dict) -> int:
 
 def main() -> None:
     spec = load_spec()
-    vocab, overrides = spec["vocab"], spec["voice_overrides"]
-    prune(vocab, load_record(), overrides)
-    failed = asyncio.run(generate(vocab, overrides))
+    vocab, overrides, say_as = spec["vocab"], spec["voice_overrides"], spec["say_as"]
+    prune(vocab, load_record(), overrides, say_as)
+    failed = asyncio.run(generate(vocab, overrides, say_as))
     # A missing mp3 is regenerated on the next run whatever the record says.
-    RECORD.write_text(json.dumps({"settings": SETTINGS, "voice_overrides": overrides, **vocab}, ensure_ascii=False, indent=1) + "\n",
+    RECORD.write_text(json.dumps({"settings": SETTINGS, "voice_overrides": overrides, "say_as": say_as, **vocab}, ensure_ascii=False, indent=1) + "\n",
                       encoding="utf-8")
     total = sum(len(v) for v in vocab.values())
     size = sum(p.stat().st_size for p in OUT_AUDIO.rglob("*.mp3"))
