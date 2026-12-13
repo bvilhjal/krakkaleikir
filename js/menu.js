@@ -3,7 +3,7 @@
 (function () {
   'use strict';
 
-  function badgeHTML(id) {
+  function badgeHTML(id, remaining) {
     var def = KL.games[id];
     if (!def) return '';
     var levels = def.levels || [{ id: null }];
@@ -14,9 +14,11 @@
       parts.push('<span class="slot">' + ((lv.id || lv.label) ? '<span>' + KL.levelLabel(lv) + '</span>' : '') + KL.starsRow(stars, 3, 16) + '</span>');
     });
     var won = Math.min(KL.prizesWon(id), KL.PRIZES_PER_GAME), gifts = '';
-    for (var i = 0; i < KL.PRIZES_PER_GAME; i++) gifts += KL.giftSVG(i < won, 16);
+    // Kóli is already in the zoo, so there are 29 gifts for 30 possible slots.
+    var available = Math.min(KL.PRIZES_PER_GAME, won + remaining);
+    for (var i = 0; i < available; i++) gifts += KL.giftSVG(i < won, 16);
     return (parts.length ? parts.join('') : KL.t('badge.not_played')) +
-      '<span class="prizes" role="img" aria-label="' + KL.fmt('prize.badge', { n: won, t: KL.PRIZES_PER_GAME }) + '">' + gifts + '</span>';
+      (gifts ? '<span class="prizes" role="img" aria-label="' + KL.fmt('prize.badge', { n: won, t: available }) + '">' + gifts + '</span>' : '');
   }
 
   function totalStars() {
@@ -72,8 +74,9 @@
   });
 
   KL.renderMenu = function () {
+    var remaining = KL_ART.ANIMALS.length - KL.stickers().length + KL_ART.OUTFIT_IDS.length - KL.wardrobe().length;
     document.querySelectorAll('.badge[data-game]').forEach(function (el) {
-      el.innerHTML = badgeHTML(el.getAttribute('data-game'));
+      el.innerHTML = badgeHTML(el.getAttribute('data-game'), remaining);
     });
     var score = document.getElementById('score');
     if (score) {

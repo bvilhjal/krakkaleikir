@@ -47,9 +47,11 @@ function freePort() {
   });
 }
 
-function serve() {
+function serve(isOffline) {
   return new Promise((resolve) => {
     const srv = http.createServer((req, res) => {
+      // The service worker can still reach the server when CDP takes only the page offline.
+      if (isOffline()) { req.socket.destroy(); return; }
       let p;
       try { p = decodeURIComponent(new URL(req.url, 'http://localhost').pathname); }
       catch (e) { res.writeHead(400); res.end(); return; }
@@ -178,7 +180,8 @@ const PLAY_KLUKKAN = `(async () => {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const angle = (el) => parseFloat(/rotate\\(([-\\d.]+)/.exec(el.getAttribute('transform'))[1]);
   let read = 0, pick = 0, set = 0;
-  for (let guard = 0; guard < 300; guard++) {
+  // Ten 4.5s speech timeouts plus the polling intervals can exceed 45s.
+  for (let guard = 0; guard < 400; guard++) {
     if (document.querySelector('.end-card')) return { ok: true, read, pick, set };
     const stage = document.querySelector('.q-stage');
     if (stage) {
@@ -251,7 +254,8 @@ const PLAY_MINNI = `(async () => {
 
 async function main() {
   const exe = findChrome();
-  const srv = await serve();
+  let offline = false;
+  const srv = await serve(() => offline);
   const port = srv.address().port;
   const base = 'http://localhost:' + port; // 'localhost' so the service worker may register
   const dbg = await freePort();
@@ -272,18 +276,19 @@ async function main() {
   const fail = (name, e) => { failed++; console.error('  ✗ ' + name + ': ' + e.message); };
   const test = async (name, fn) => {
     if (process.env.SMOKE_FILTER && !new RegExp(process.env.SMOKE_FILTER).test(name)) return;
+    killer.refresh();
     try { await fn(); passed++; console.log('  ✓ ' + name); } catch (e) { fail(name, e); }
   };
   const assert = (cond, msg) => { if (!cond) throw new Error(msg || 'assertion failed'); };
 
   let cdp = null;
   const pageErrors = [];
-  let offline = false;
+  // Bound a stalled test, without penalizing later games for earlier rounds.
   const killer = setTimeout(() => {
-    console.error('smoke test timed out');
+    console.error('smoke test made no progress for five minutes');
     try { chrome.kill('SIGKILL'); } catch (e) { /* already gone */ }
     process.exit(1);
-  }, 900000);
+  }, 300000);
 
   try {
     let target = null;
@@ -587,6 +592,19 @@ async function main() {
       assert(result.talking && result.muted && result.replaced && result.navigated && result.idleSafe && result.completed === 0, JSON.stringify(result));
     });
 
+    await test('muting clears a blocked autoplay hint', async () => {
+      assert(await cdp.eval(`(async () => {
+        const play = Audio.prototype.play;
+        try {
+          Audio.prototype.play = () => Promise.reject(new DOMException('blocked', 'NotAllowedError'));
+          await new Promise(resolve => KL_TTS.say(['num.1'], resolve));
+          const blocked = KL_TTS.blocked() && document.querySelector('.koala.hint');
+          KL_SOUND.setOn(false);
+          return !!blocked && !KL_TTS.blocked() && !document.querySelector('.koala.hint');
+        } finally { Audio.prototype.play = play; KL_SOUND.setOn(true); }
+      })()`), 'the guide no longer asks for a tap when muted');
+    });
+
     await test('animal voices: all 20 start via the live path (13 files + 7 synth)', async () => {
       assert(await cdp.eval(`KL_SOUND.animals.length === 20`), '20 animals');
       assert(await cdp.eval(`KL_SOUND.animalFiles.length === 13`), '13 local clips');
@@ -659,6 +677,7 @@ async function main() {
       assert(await cdp.eval(`document.querySelectorAll('#fx .confetti').length > 0`), 'confetti');
       const stars = await cdp.eval(`parseInt(localStorage.getItem('kl.stars.tolur.10') || '0', 10)`);
       assert(stars >= 1 && stars <= 3, 'stars saved, got ' + stars);
+      assert(await cdp.eval(`document.querySelector('.big-stars[role="img"]').getAttribute('aria-label') === KL.fmt('stars.aria', { n: ${stars}, t: 3 })`), 'result stars have an accessible count');
       // a prize only for at most three questions missed at the first try
       const firstTry = await cdp.eval(`parseInt(document.querySelector('.end-card p strong').textContent, 10)`);
       if (firstTry >= 7) {
@@ -668,7 +687,7 @@ async function main() {
       }
       await shot('tolur-end-desktop', 1500); // the sticker pops in over ~1.3s
       await toMenu();
-      assert(await cdp.eval(`document.querySelector('.badge[data-game="tolur"] svg') !== null`), 'badge shows stars');
+      assert(await cdp.eval(`document.querySelector('.badge[data-game="tolur"] .inline-stars').getAttribute('aria-label') === KL.fmt('stars.aria', { n: ${stars}, t: 3 })`), 'badge shows the earned star count');
       assert(await cdp.eval(`document.querySelector('#score span').textContent.length > 0`), 'menu shows total stars');
     });
 
@@ -747,12 +766,14 @@ async function main() {
       assert(await cdp.eval(`(() => { const z = [...document.querySelectorAll('#sticker-grid .k-sleep-eyes, .wardrobe-koala .k-sleep-eyes')]; return z.length > 0 && z.every((e) => getComputedStyle(e).display === 'none'); })()`), 'other Kólis keep their eyes open');
       await shot('koala-dozing', 1700);
       const p = await cdp.eval(`(() => { window.scrollTo(0, 0); const r = ${k}.getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; })()`);
-      await cdp.eval(`window.__said = []; window.__say = KL_TTS.say; KL_TTS.say = function (parts) { __said.push(parts.join()); return __say.apply(this, arguments); }`);
+      // Wait for replay to finish. Kóli deliberately ignores doze() while speaking.
+      await cdp.eval(`window.__replayed = null; window.__say = KL_TTS.say;
+        KL_TTS.say = (parts, done) => __say(parts, () => { __replayed = parts[0]; if (done) done(); })`);
       try {
         await cdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', ...p, button: 'left', buttons: 1, clickCount: 1 });
         assert(await cdp.eval(`!${k}.classList.contains('sleepy') && ${k}.classList.contains('happy')`), 'a tap wakes him with a hop');
         await cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...p, button: 'left', buttons: 0, clickCount: 1 });
-        await waitFor(`__said.length > 0`, 'he repeats what he said', 3000);
+        await waitFor(`__replayed && KL.t(__replayed) === document.querySelector('#menu .bubble-text').textContent`, 'he finishes repeating the greeting');
       } finally { await cdp.eval(`KL_TTS.say = __say`); }
       assert(await cdp.eval(`KL.doze() && (KL.koalaSay(KL.t('koala.next')), !${k}.classList.contains('sleepy'))`), 'saying something new wakes him');
     });
@@ -802,6 +823,7 @@ async function main() {
 
     await test('minni: 6-pair keyboard flip, labels, full round, fewest flips, replay', async () => {
       await openGame('minni');
+      assert(await cdp.eval(`!document.getElementById('score').hasAttribute('aria-label')`), 'a new board does not announce the menu star total');
       await pickLevel(0);
       await waitFor(`document.querySelectorAll('.mcard').length === 12`, 'board');
       assert(await cdp.eval(`document.querySelector('.mcard').tagName === 'BUTTON'`), 'cards are buttons');
@@ -863,6 +885,13 @@ async function main() {
         assert(await cdp.eval(`document.getElementById('score').textContent === '' && document.querySelector('#game .bubble-text').textContent.includes(KL.t('minni.start2'))`), 'no flip counter; Kóli explains the turns');
         await cdp.eval(`(() => { ${face} a.click(); cards.find((c) => c !== a && face(c) !== face(a)).click(); })()`);
         await waitFor(`document.querySelector('.duo-player.p2.active') && !document.querySelector('.mcard.flipped')`, 'a miss passes the turn', 3000);
+        assert(await cdp.eval(`(() => {
+          const say = KL_TTS.say;
+          let replay;
+          KL_TTS.say = parts => { replay = parts; };
+          try { document.querySelector('#game .bubble').click(); } finally { KL_TTS.say = say; }
+          return replay.join() === 'animal.morgaes';
+        })()`), 'replay names the penguin after the turn passes');
         assert(await cdp.eval(`document.querySelector('#game .bubble-text').textContent.includes(KL.t('minni.turn2')) && document.querySelector('.duo-player.p2').getAttribute('aria-label') === KL.t('minni.p2') + ': ' + KL.fmt('minni.duo_pairs', { n: 0 })`), 'Kóli says whose turn it is');
         await shot('minni-duo-desktop');
         await cdp.eval(`(() => { ${face} a.click(); cards.find((c) => c !== a && face(c) === face(a)).click(); })()`);
@@ -896,18 +925,19 @@ async function main() {
       assert(await cdp.eval(`document.querySelectorAll('.number-cell')[41].getAttribute('aria-pressed') === 'true'`), 'pressed state');
       await cdp.eval(`document.querySelector('.number-play-20').click()`);
       await waitFor(`document.querySelectorAll('.q-stage .number-cell').length === 20`, '20-cell quiz board');
-      const hintSub = await cdp.eval(`(() => {
+      assert(await cdp.eval(`document.querySelector('.number-scroll').getAttribute('aria-label') === KL.fmt('talnatafla.range', { min: 1, max: 20 })`), 'the quiz announces its actual range');
+      const { hintSub, question } = await cdp.eval(`(() => {
         const text = document.querySelector('#game .bubble-text').textContent;
         const S = KL_I18N.STR[KL_I18N.lang()];
         let target = 1;
         for (let n = 1; n <= 20; n++) if (KL_I18N.fmt('talnatafla.find', { n: S['num.' + n] }) === text) { target = n; break; }
         const wrong = target === 1 ? 2 : 1;
         document.querySelectorAll('.q-stage .number-cell')[wrong - 1].click();
-        return document.querySelector('#game .bubble-sub').textContent;
+        document.querySelector('#game .bubble').click(); // interrupt the retry
+        return { hintSub: document.querySelector('#game .bubble-sub').textContent, question: text };
       })()`);
       assert(/[↑↓]/.test(hintSub), 'higher/lower hint shown: ' + hintSub);
-      await waitFor(`document.querySelector('#game .bubble-text').textContent !== KL.t('try_again')`, 'retry speech finished');
-      assert(await cdp.eval(`document.querySelector('#game .bubble-sub').textContent === ${JSON.stringify(hintSub)}`), 'higher/lower hint remains after speech');
+      assert(await cdp.eval(`document.querySelector('#game .bubble-text').textContent === ${JSON.stringify(question)} && document.querySelector('#game .bubble-sub').textContent === ${JSON.stringify(hintSub)}`), 'replay keeps the target and the hint visible');
       assert(await cdp.eval(PLAY_TALNATAFLA), '1-20 round finished');
       assert(await cdp.eval(`parseInt(localStorage.getItem('kl.stars.talnatafla.20') || '0', 10) >= 1`), '1-20 stars saved');
       await toMenu();
@@ -1046,12 +1076,20 @@ async function main() {
         await cdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', ...c33, button: 'left', buttons: 1, clickCount: 1 });
         await cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...c33, button: 'left', buttons: 0, clickCount: 1 });
         assert(await painted() === '21,28,33,36', 'mouse tap paints once: ' + await painted());
+        for (const type of ['keyDown', 'keyUp']) await cdp.send('Input.dispatchKeyEvent', { type, key: ' ', code: 'Space', windowsVirtualKeyCode: 32 });
+        assert(await painted() === '21,28', 'Space immediately after a mouse click erases the same pair');
+        await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowDown', code: 'ArrowDown' });
+        assert(await cdp.eval(`document.activeElement.dataset.i === '43' && document.activeElement.tabIndex === 0 && document.querySelectorAll('.free-cell[tabindex="0"]').length === 1`), 'pointer then arrow leaves one tab stop');
+        await cdp.eval(`document.querySelector('.free-undo').click()`);
         // a fast stroke skips squares; the line between them is filled in
         const [m50, m53] = await centers([50, 53]);
         await cdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', ...m50, button: 'left', buttons: 1, clickCount: 1 });
         await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...m53, button: 'left', buttons: 1 });
-        await cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...m53, button: 'left', buttons: 0, clickCount: 1 });
+        await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: m50.x - 60, y: m50.y, button: 'left', buttons: 1 });
+        await cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: m50.x - 60, y: m50.y, button: 'left', buttons: 0, clickCount: 1 });
         assert(await painted() === '21,28,33,36,50,51,52,53,56,57,58,59', 'mouse stroke fills the row and its reflection: ' + await painted());
+        await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...c33, buttons: 0 });
+        assert(await painted() === '21,28,33,36,50,51,52,53,56,57,58,59', 'hover after releasing outside the sheet does not paint');
         // touch: the sheet must not scroll away under the finger (touch-action: none)
         await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true });
         try {
@@ -1093,6 +1131,12 @@ async function main() {
         assert(await painted() === kept, 'the drawing is still there when coming back');
         await cdp.eval(`document.querySelector('.free-clear').click(); document.querySelector('.free-show').click()`);
         assert(await cdp.eval(`document.querySelector('#game .bubble-text').textContent === KL.t('spegill.free_q') && !document.querySelector('.free-board').classList.contains('shown')`), 'an empty sheet gets the instructions again');
+        assert(await cdp.eval(`(() => {
+          document.querySelector('.free-ink').click();
+          const cell = document.querySelector('.free-cell'), clear = document.querySelector('.free-clear');
+          for (let i = 0; i < 21; i++) { cell.click(); clear.click(); }
+          return KL.spegill.drawing().undo.length === 40;
+        })()`), 'strokes and clears share the 40-step undo limit');
         assert(await cdp.eval(keep) === before, 'no stars or prizes saved');
         // an iPad in landscape (home-screen app): the sheet and its buttons fit without scrolling
         await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1024, height: 748, deviceScaleFactor: 2, mobile: true });
@@ -1197,7 +1241,7 @@ async function main() {
 
     await test('ruler: mouse and touch dragging snap at zero; keyboard and tap alternatives work', async () => {
       try {
-        for (const [input, length] of [['mouse', 10], ['touch', 1], ['keyboard', 6], ['tap', 4]]) {
+        for (const [input, length] of [['mouse', 10], ['touch', 1], ['keyboard', 6], ['tap', 4], ['mixed', 7]]) {
           if (input === 'touch') {
             await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
             await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true });
@@ -1249,6 +1293,16 @@ async function main() {
             assert(await cdp.eval(`!document.querySelector('.measure-ruler.aligned') && document.querySelectorAll('.q-stage .answer:disabled').length === 4`), input + ': misplaced pencil keeps answers locked');
             p = await points();
             await drag(p.from, p.to);
+          } else if (input === 'mixed') {
+            // Enter can align a focused pencil while a pointer still has capture.
+            await cdp.eval(`document.querySelector('.measure-pencil-drag').focus()`);
+            const p = await points();
+            await cdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', ...p.from, button: 'left', buttons: 1, clickCount: 1 });
+            assert(await cdp.eval(`!!document.querySelector('.measure-pencil-drag.dragging')`), 'drag started before pressing Enter');
+            await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter' });
+            await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter' });
+            await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...p.bad, button: 'left', buttons: 1 });
+            await cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...p.bad, button: 'left', buttons: 0, clickCount: 1 });
           } else if (input === 'keyboard') {
             const y = await cdp.eval(`(() => { const p = document.querySelector('.measure-pencil-drag'); p.focus(); return p.transform.baseVal.getItem(0).matrix.f; })()`);
             await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowDown', code: 'ArrowDown' });
@@ -1423,6 +1477,35 @@ async function main() {
       }
     });
 
+    await test('muted listening rounds offer sound and replay the same word on unmute', async () => {
+      try {
+        for (const [lang, lv] of [['is', 1], ['da', 2]]) {
+          await cdp.eval(`KL_SOUND.setOn(false); document.querySelector('[data-lang="${lang}"]').click()`);
+          await openGame('bokstafir');
+          await pickLevel(lv);
+          assert(await cdp.eval(`(() => {
+            const btn = document.querySelector('#game .sound-btn'), toggle = document.getElementById('sound-toggle');
+            const say = KL_TTS.say, heard = [];
+            if (KL_SOUND.on() || btn.textContent !== KL.t('bokstafir.unmute')) return false;
+            KL_TTS.say = parts => heard.push(...parts);
+            try {
+              btn.click();
+              if (!KL_SOUND.on() || toggle.getAttribute('aria-pressed') !== 'true' || btn.textContent) return false;
+              toggle.click();
+              if (btn.textContent !== KL.t('bokstafir.unmute')) return false;
+              toggle.click();
+              return heard.length === 2 && heard[0] === heard[1] && heard[0] === btn.dataset.wordAudio &&
+                [...document.querySelectorAll('.answer.read')].some(b => 'word.' + b.textContent === heard[0]);
+            } finally { KL_TTS.say = say; }
+          })()`), lang + ': either sound control plays the word once without changing the question');
+          await toMenu();
+        }
+      } finally {
+        await toMenu();
+        await cdp.eval(`KL_SOUND.setOn(true); document.querySelector('[data-lang="is"]').click()`);
+      }
+    });
+
     await test('mute toggle persists and restores', async () => {
       await cdp.eval(`document.getElementById('sound-toggle').click()`);
       assert(await cdp.eval(`KL_SOUND.on() === false && localStorage.getItem('kl.sound') === 'off'`), 'muted');
@@ -1483,8 +1566,12 @@ async function main() {
       }
       r = await end(true);
       assert(r.got === 0 && r.won === 3 && r.said.includes('prize.done') && r.note === (await cdp.eval(`KL.t('prize.done')`)), 'a fourth prize from the same game is refused: ' + JSON.stringify(r));
+      r = await end(false);
+      assert(r.got === 0 && r.won === 3 && r.said.includes('prize.done') && !r.note.includes('RULE'), 'a capped game never promises a prize for trying again');
       await toMenu();
       assert(await cdp.eval(`document.querySelectorAll('.badge[data-game="form"] .prizes svg').length === 3 && document.querySelector('.badge[data-game="form"] .prizes').getAttribute('aria-label').includes('3') && document.querySelectorAll('.badge[data-game="klukkan"] .prizes svg').length === 3`), 'menu cards show three presents');
+      await cdp.eval(`localStorage.setItem('kl.stickers', JSON.stringify(KL_ART.ANIMALS)); localStorage.setItem('kl.wardrobe', JSON.stringify(KL_ART.OUTFIT_IDS)); localStorage.setItem('kl.prizes.form', '2'); KL.renderMenu()`);
+      assert(await cdp.eval(`document.querySelectorAll('.badge[data-game="form"] .prizes svg').length === 2 && !document.querySelector('.prizes svg rect[fill="none"]')`), 'a complete collection has no unreachable empty present');
       await cdp.eval(`localStorage.removeItem('kl.prizes.form'); localStorage.removeItem('kl.stars.form.easy')`);
     });
 
@@ -1556,6 +1643,30 @@ async function main() {
           await reloadApp();
           await cdp.eval(`KL.resetScores(); document.querySelector('[data-lang="is"]').click(); KL.renderMenu()`);
         }
+      }
+    });
+
+    await test('klukkan: four digital times fit when the grid switches to four columns', async () => {
+      try {
+        await cdp.send('Emulation.setDeviceMetricsOverride', { width: 640, height: 844, deviceScaleFactor: 1, mobile: true });
+        await cdp.eval(`(() => {
+          const run = KL.runGame;
+          KL.runGame = (cfg) => run({ ...cfg, makeQuestions: () => [{ type: 'read', time: { h: 11, m: 30 } }] });
+          try { KL.nav('klukkan'); } finally { KL.runGame = run; }
+        })()`);
+        await pickLevel(1);
+        await sleep(400);
+        assert(await cdp.eval(`(() => {
+          const card = document.querySelector('#game .question-card').getBoundingClientRect();
+          const times = [...document.querySelectorAll('.q-stage .answer')];
+          return times.length === 4 && times.every((el) => {
+            const r = el.getBoundingClientRect();
+            return el.textContent.length === 5 && r.left >= card.left && r.right <= card.right && el.scrollWidth <= el.clientWidth + 1;
+          });
+        })()`), 'all four five-character times are fully visible inside the card');
+      } finally {
+        await toMenu();
+        await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
       }
     });
 
@@ -1679,6 +1790,24 @@ async function main() {
       }
     });
 
+    await test('offline: an update preserves drawings and temporary scores, then reloads a saved visit', async () => {
+      await waitFor(`navigator.serviceWorker.controller !== null`, 'service worker controls the page', 30000);
+      for (const mode of ['drawing', 'temporary', 'saved']) {
+        await reloadApp();
+        await openGame('spegill');
+        if (mode === 'drawing') await cdp.eval(`document.querySelector('.level-extra').click(); document.querySelector('.free-cell').click()`);
+        if (mode === 'temporary') await cdp.eval(`Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; KL.saveBest('stars.spegill.easy', 3)`);
+        await cdp.eval(`window.__visit = true; navigator.serviceWorker.dispatchEvent(new Event('controllerchange'))`);
+        await toMenu();
+        if (mode === 'saved') {
+          await waitFor(`!window.__visit`, 'update at a safe menu');
+          await waitForApp();
+        } else {
+          assert(await cdp.eval(`!!window.__visit && ${mode === 'drawing' ? 'KL.spegill.drawing().cells.some(Boolean)' : "KL.getBest('stars.spegill.easy') === 3"}`), mode + ' survives an update at the menu');
+        }
+      }
+    });
+
     await test('offline: app loads from cache, nested stray URL redirects to the app', async () => {
       await waitFor(`navigator.serviceWorker.controller !== null`, 'service worker controls the page', 30000);
       await waitFor(`caches.match('./').then((r) => !!r)`, 'app shell cached');
@@ -1725,11 +1854,19 @@ async function main() {
       }
       await cdp.eval(`KL_I18N.setLang('is')`);
       await toMenu();
+      await cdp.eval(`window.__beforeFallback = true`);
       await cdp.send('Page.navigate', { url: base + '/nested/no-such-page' });
+      await waitFor(`!window.__beforeFallback`, 'new document after offline navigation');
       await waitForApp();
       await waitFor(`window.location.pathname === '/'`, 'offline fallback returned to the app root');
       offline = false;
       await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1, connectionType: 'wifi' });
+    });
+
+    await test('offline: the installed worker lets online visitors open the audio review page', async () => {
+      await waitFor(`navigator.serviceWorker.controller !== null`, 'service worker controls the page', 30000);
+      await cdp.send('Page.navigate', { url: base + '/tools/listen.html' });
+      await waitFor(`location.pathname === '/tools/listen.html' && document.querySelector('#groups .row')`, 'audio review page with clips', 5000);
     });
 
     await test('no page errors across the whole run', async () => {

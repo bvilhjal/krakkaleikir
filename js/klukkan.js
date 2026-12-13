@@ -156,7 +156,7 @@
             return choices.map(function (c) {
               var btn = document.createElement('button');
               btn.type = 'button';
-              btn.className = 'answer';
+              btn.className = level === 'whole' ? 'answer' : 'answer clock-time';
               btn.textContent = level !== 'whole' ? digital(c) : c.h;
               answersEl.appendChild(btn);
               return { el: btn, isCorrect: digital(c) === digital(t), speechParts: [timeKey(c)] };

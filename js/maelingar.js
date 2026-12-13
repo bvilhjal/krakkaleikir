@@ -90,7 +90,7 @@
       pencilEl.classList.add('dragging');
     });
     pencilEl.addEventListener('pointermove', function (e) {
-      if (!drag || e.pointerId !== drag.id) return;
+      if (placed || !drag || e.pointerId !== drag.id) return;
       var p = point(e);
       move(p.x - drag.dx, p.y - drag.dy);
     });

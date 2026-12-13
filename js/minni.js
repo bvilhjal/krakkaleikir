@@ -92,6 +92,9 @@
           '</div>';
         var board = document.getElementById('kl-board');
         function showTurn() {
+          // Once play starts, replay names the current player. The opening
+          // instructions always say that the lion starts.
+          KL.setReplay([KL_ART.nameKey(P[turn - 1])]);
           main.querySelectorAll('.duo-player').forEach(function (el) {
             var k = Number(el.getAttribute('data-player'));
             el.classList.toggle('active', k === turn);
@@ -175,6 +178,7 @@
                 run = 0;
                 if (duo) { // a miss passes the turn
                   turn = 3 - turn;
+                  if (window.KL_TTS) window.KL_TTS.stop();
                   KL.sfx('turn');
                   showTurn();
                   KL.replay(main.querySelector('.duo-player.active'), 'turn-pop');

@@ -130,10 +130,11 @@
       (filled ? '#FFC93C' : 'none') + '" stroke="' + (filled ? '#E0A100' : '#C9CBD6') +
       '" stroke-width="1.5" stroke-linejoin="round"/></svg>';
   }
-  function starsRow(filledCount, total, size) {
+  function starsRow(filledCount, total, size, className) {
     var s = '';
     for (var i = 0; i < total; i++) s += starSVG(i < filledCount, size || 44);
-    return s;
+    return '<span class="' + (className || 'inline-stars') + '" role="img" aria-label="' +
+      I.fmt('stars.aria', { n: filledCount, t: total }) + '">' + s + '</span>';
   }
   // a little present: the prizes a game still has to give (menu badges)
   function giftSVG(filled, size) {
@@ -492,8 +493,7 @@
       document.querySelectorAll('.guide .koala').forEach(function (k) {
         if (s === 'talk') k.classList.remove('sleepy');
         k.classList.toggle('talking', s === 'talk');
-        if (s === 'talk') k.classList.remove('hint');
-        if (s === 'blocked') k.classList.add('hint'); // wiggle: tap me to hear it
+        k.classList.toggle('hint', s === 'blocked'); // wiggle: tap me to hear it
       });
     });
   }
@@ -559,7 +559,7 @@
       b.type = 'button';
       b.className = 'level-btn';
       var best = getBest('stars.' + slot(opts.gameId, lv.id));
-      b.innerHTML = '<span class="lv-label">' + levelLabel(lv) + '</span>' + (best ? '<span class="lv-stars">' + starsRow(best, 3, 20) + '</span>' : '');
+      b.innerHTML = '<span class="lv-label">' + levelLabel(lv) + '</span>' + (best ? starsRow(best, 3, 20, 'lv-stars') : '');
       b.addEventListener('click', function () { sfx('click'); onPick(lv.id); });
       row.appendChild(b);
     });
@@ -592,8 +592,8 @@
     var haveO = wardrobe();
     var prizesLeft = before < ART.ANIMALS.length || ART.OUTFIT_IDS.some(function (id) { return haveO.indexOf(id) < 0; });
     var prize = {}, why = null;
-    if (prizesLeft && !o.earned) why = 'retry';
-    else if (prizesLeft && prizesWon(gameId) >= PRIZES_PER_GAME) why = 'done';
+    if (prizesLeft && prizesWon(gameId) >= PRIZES_PER_GAME) why = 'done';
+    else if (prizesLeft && !o.earned) why = 'retry';
     else if (prizesLeft) {
       prize = awardReward();
       writeProgress('kl.prizes.' + gameId, String(prizesWon(gameId) + 1));
@@ -606,9 +606,9 @@
       .concat(visitors.map(function (id) { return I.FAMILY[id].lang + ':family.' + id; }));
     ctx.main.innerHTML =
       '<div class="question-card end-card enter">' + guideHTML(96) +
-        '<div class="big-stars">' + starsRow(o.stars, 3, 56) + '</div>' +
+        starsRow(o.stars, 3, 56, 'big-stars') +
         o.lines.map(function (l) { return '<p>' + l + '</p>'; }).join('') +
-        '<p class="best">' + I.t('end.best') + ' <span class="inline-stars">' + starsRow(best, 3, 24) + '</span></p>' +
+        '<p class="best">' + I.t('end.best') + ' ' + starsRow(best, 3, 24) + '</p>' +
         (temporaryProgress() ? '<p class="storage-note" role="status">' + I.t('footer.temporary') + '</p>' : '') +
         (sticker ? '<div class="sticker-reveal"><button type="button" class="sticker-new" data-animal-sound="' + sticker + '" aria-label="' + I.fmt('sticker.sound', { a: I.t('animal.' + sticker) }) + '">' + ART.animal(sticker, 92) + '</button>' +
           '<p>' + I.fmt('sticker.new', { a: I.t('animal.' + sticker) }) + '</p></div>' : '') +
@@ -775,13 +775,16 @@
             sfx('wrong');
             a.el.classList.add('wrong');
             a.el.disabled = true;
-            var sub = cfg.wrongSub ? cfg.wrongSub(q, a, level) : promptStr;
-            koalaSay(I.t('try_again'), sub);
+            // A replay or mute can interrupt speech. Keep the question visible
+            // alongside a higher/lower hint even if onDone never runs.
+            var hint = cfg.wrongSub ? cfg.wrongSub(q, a, level) : '';
+            if (hint) koalaSay(promptStr, hint);
+            else koalaSay(I.t('try_again'), promptStr);
             koalaMood('oops');
             var retry = cfg.retrySpeech ? cfg.retrySpeech(q, level, a) : prompt;
             say(cfg.wrongSpeech ? cfg.wrongSpeech(q, level, a) : ['try_again'].concat(retry), function () {
               if (!locked) {
-                koalaSay(promptStr, cfg.wrongSub ? sub : '');
+                if (!hint) koalaSay(promptStr);
                 if (afterSpoken) afterSpoken();
               }
             });
@@ -832,10 +835,11 @@
     var fx = document.getElementById('fx');
     if (fx) fx.innerHTML = '';
     score.innerHTML = '';
+    score.removeAttribute('aria-label');
     game.innerHTML = '';
     window.scrollTo(0, 0);
     if (!id) {
-      if (updateReady) { window.location.reload(); return; } // a new version is installed
+      if (reloadForUpdate()) return;
       game.hidden = true;
       menu.hidden = false;
       back.hidden = true;
@@ -907,6 +911,13 @@
      whenever it comes back to the screen. Once a new version has taken over,
      reload at the menu (never in the middle of a game). */
   var updateReady = false;
+  // Reloading would erase temporary scores or a drawing the child can return to.
+  function reloadForUpdate() {
+    if (!updateReady || current || temporaryProgress()) return false;
+    if (order.some(function (id) { return GAMES[id].hasUnsavedWork && GAMES[id].hasUnsavedWork(); })) return false;
+    window.location.reload();
+    return true;
+  }
   window.addEventListener('load', function () {
     if (!('serviceWorker' in navigator)) return;
     if (window.location.protocol !== 'https:' && window.location.hostname !== 'localhost') return;
@@ -915,7 +926,7 @@
     sw.addEventListener('controllerchange', function () {
       if (!hadController) { hadController = true; return; } // first install, nothing old to replace
       updateReady = true;
-      if (!current) window.location.reload();
+      reloadForUpdate();
     });
     sw.register('sw.js').then(function (reg) {
       document.addEventListener('visibilitychange', function () {

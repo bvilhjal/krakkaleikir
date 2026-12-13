@@ -74,6 +74,22 @@
     return KL.sample(WORDS, 10).map(function (w) { return { type: 'word', word: w }; });
   }
 
+  // Sound is the only clue in a listening round. Make turning it on an
+  // explicit choice and play the same word whichever control was used.
+  function showSpeaker(btn) {
+    var muted = !KL_SOUND.on();
+    var label = KL.t(muted ? 'bokstafir.unmute' : 'speak.aria');
+    btn.classList.toggle('muted', muted);
+    btn.setAttribute('aria-label', label);
+    btn.innerHTML = KL.speakerSVG(muted ? 40 : 64, '#fff') + (muted ? '<span>' + label + '</span>' : '');
+  }
+  document.addEventListener('kl-sound-change', function () {
+    var btn = document.querySelector('#game [data-word-audio]:not(:disabled)');
+    if (!btn) return;
+    showSpeaker(btn);
+    if (KL_SOUND.on()) KL.say([btn.dataset.wordAudio]);
+  });
+
   KL.register('bokstafir', {
     levels: [
       { id: 'letters', labelKey: 'level.letters' },
@@ -158,9 +174,13 @@
           var again = document.createElement('button');
           again.type = 'button';
           again.className = 'sound-btn';
-          again.setAttribute('aria-label', KL.t('speak.aria'));
-          again.innerHTML = KL.speakerSVG(64, '#fff');
-          again.addEventListener('click', function () { KL.replay(again, 'pulse-once'); KL.say(['word.' + q.word]); });
+          again.dataset.wordAudio = 'word.' + q.word;
+          showSpeaker(again);
+          again.addEventListener('click', function () {
+            KL.replay(again, 'pulse-once');
+            if (KL_SOUND.on()) KL.say([again.dataset.wordAudio]);
+            else KL_SOUND.setOn(true);
+          });
           promptEl.appendChild(again);
           var choices = level === 'hard' ? lookAlikes(q.word, WORDS) : KL.pickDistinct(WORDS, q.word, 4);
           return choices.map(function (c) {

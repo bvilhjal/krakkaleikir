@@ -10,7 +10,7 @@
     scroll.className = snake ? 'number-scroll snake-scroll' : 'number-scroll' + (maxN <= 20 ? ' compact' : '');
     scroll.tabIndex = 0;
     scroll.setAttribute('role', 'region');
-    scroll.setAttribute('aria-label', KL.t(snake ? 'talnatafla.snake' : 'talnatafla.range'));
+    scroll.setAttribute('aria-label', KL.fmt(snake ? 'talnatafla.snake' : 'talnatafla.range', { min: 1, max: maxN }));
     var grid = document.createElement('div');
     grid.className = snake ? 'snake-board' : 'number-grid';
     scroll.appendChild(grid);
@@ -65,7 +65,7 @@
         '<div class="question-card number-card enter">' + KL.guideHTML(64) +
           '<div class="number-views" role="group" aria-label="' + KL.t('talnatafla.view') + '">' +
             '<button type="button" class="chip active" data-view="table" aria-pressed="true">' + KL.t('talnatafla.table') + '</button>' +
-            '<button type="button" class="chip" data-view="snake" aria-pressed="false">' + KL.t('talnatafla.snake') + '</button>' +
+            '<button type="button" class="chip" data-view="snake" aria-pressed="false">' + KL.fmt('talnatafla.snake', { max: 100 }) + '</button>' +
           '</div>' +
           '<div class="number-toolbar">' +
             '<div class="number-reading"><span class="number-value">1–100</span><span class="number-name"></span></div>' +
@@ -74,7 +74,7 @@
               '<button type="button" class="number-play" data-max="100">' + KL.t('talnatafla.play') + ' →</button>' +
             '</div>' +
           '</div>' +
-          '<div class="number-filters" role="group" aria-label="' + KL.t('talnatafla.range') + '">' +
+          '<div class="number-filters" role="group">' +
             '<button type="button" class="chip active" aria-pressed="true" data-pat="all">' + KL.t('talnatafla.all') + '</button>' +
             '<button type="button" class="chip" aria-pressed="false" data-pat="10">' + KL.t('talnatafla.tens') + '</button>' +
             '<button type="button" class="chip" aria-pressed="false" data-pat="5">' + KL.t('talnatafla.fives') + '</button>' +
@@ -119,6 +119,7 @@
           }
       }
       function showBoard() {
+        card.querySelector('.number-filters').setAttribute('aria-label', KL.fmt('talnatafla.range', { min: snake ? 0 : 1, max: 100 }));
         var old = card.querySelector('.number-scroll');
         if (old) old.remove();
         cells = board(card, false, 100, snake);

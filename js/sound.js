@@ -22,6 +22,7 @@
   function on() { return enabled; }
 
   function setOn(v) {
+    var changed = enabled !== !!v;
     enabled = !!v;
     try { window.localStorage.setItem(KEY, v ? 'on' : 'off'); } catch (e) { /* ignore */ }
     if (master) master.gain.value = v ? 1 : 0;
@@ -29,6 +30,8 @@
       stopAnimal();
       if (window.KL_TTS) window.KL_TTS.stop();
     }
+    refreshToggle();
+    if (changed) document.dispatchEvent(new Event('kl-sound-change'));
   }
 
   function ac() {
@@ -323,7 +326,6 @@
     if (btn) {
       btn.addEventListener('click', function () {
         setOn(!on());
-        refreshToggle();
         if (on()) play('click');
       });
     }

@@ -328,6 +328,10 @@
 
     // One undo step per stroke, saved only once the stroke changes something.
     var before = null, lastDab = 0;
+    function remember(cells) {
+      drawing.undo.push(cells);
+      if (drawing.undo.length > 40) drawing.undo.shift();
+    }
     function begin() { before = drawing.cells.slice(); }
     function paint(i, ink) {
       var changed = false;
@@ -338,7 +342,7 @@
         changed = true;
       });
       if (!changed) return;
-      if (before) { drawing.undo.push(before); before = null; if (drawing.undo.length > 40) drawing.undo.shift(); }
+      if (before) { remember(before); before = null; }
       board.classList.remove('shown');
       undoBtn.disabled = false;
       var now = Date.now();
@@ -351,11 +355,12 @@
       for (var s = 1; s <= steps; s++) paint(Math.round(r0 + (r1 - r0) * s / steps) * n + Math.round(c0 + (c1 - c0) * s / steps), ink);
     }
 
-    var stroke = null, lastPointer = { cell: null, at: 0 };
+    var stroke = null;
     grid.addEventListener('pointerdown', function (e) {
       var cell = e.target.closest ? e.target.closest('.free-cell') : null;
       if (!cell || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
-      lastPointer = { cell: cell, at: Date.now() };
+      // Keep the release even if the pointer leaves the sheet.
+      try { cell.setPointerCapture(e.pointerId); } catch (err) { /* capture unavailable */ }
       var i = Number(cell.dataset.i);
       begin();
       stroke = { id: e.pointerId, ink: drawing.cells[i] === drawing.ink ? null : drawing.ink, last: i };
@@ -363,6 +368,7 @@
     });
     grid.addEventListener('pointermove', function (e) {
       if (!stroke || e.pointerId !== stroke.id) return;
+      if (e.pointerType === 'mouse' && !(e.buttons & 1)) { endStroke(e); return; }
       var el = document.elementFromPoint(e.clientX, e.clientY);
       var cell = el && el.closest ? el.closest('.free-cell') : null;
       if (!cell || !grid.contains(cell)) return;
@@ -375,19 +381,24 @@
       if (!stroke || e.pointerId !== stroke.id) return;
       stroke = null;
       before = null;
-      lastPointer.at = Date.now();
     }
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (ev) { grid.addEventListener(ev, endStroke); });
     // keyboard (and switch access): Enter or Space paints the focused square.
-    // A finger or mouse already painted on pointerdown, so its click is skipped
-    // (detail counts taps; the time check covers browsers that report 0).
+    // Skip the pointer's own click, even when it reports a tap count of zero.
     grid.addEventListener('click', function (e) {
       var cell = e.target.closest ? e.target.closest('.free-cell') : null;
-      if (!cell || e.detail > 0 || (cell === lastPointer.cell && Date.now() - lastPointer.at < 800)) return;
+      if (!cell || e.detail > 0 || e.pointerType) return;
       var i = Number(cell.dataset.i);
       begin();
       paint(i, drawing.cells[i] === drawing.ink ? null : drawing.ink);
       before = null;
+    });
+    // Both a mouse click and an arrow key can move the single tab stop.
+    var tabStop = grid.children[0];
+    grid.addEventListener('focusin', function (e) {
+      tabStop.tabIndex = -1;
+      tabStop = e.target;
+      tabStop.tabIndex = 0;
     });
     grid.addEventListener('keydown', function (e) {
       var cell = e.target.closest ? e.target.closest('.free-cell') : null;
@@ -396,8 +407,6 @@
       e.preventDefault();
       var i = Number(cell.dataset.i), next = i + move;
       if (next < 0 || next >= n * n || (Math.abs(move) === 1 && Math.floor(next / n) !== Math.floor(i / n))) return;
-      cell.tabIndex = -1;
-      grid.children[next].tabIndex = 0;
       grid.children[next].focus();
     });
 
@@ -411,7 +420,7 @@
     });
     main.querySelector('.free-clear').addEventListener('click', function () {
       if (!drawing.cells.some(Boolean)) return;
-      drawing.undo.push(drawing.cells.slice());
+      remember(drawing.cells);
       drawing.cells = Array(n * n).fill(null);
       for (var k = 0; k < n * n; k++) show(k);
       board.classList.remove('shown');
@@ -446,6 +455,7 @@
   }
 
   KL.register('spegill', {
+    hasUnsavedWork: function () { return drawing.undo.length > 0 || drawing.cells.some(Boolean); },
     levels: [
       { id: 'pictures', labelKey: 'spegill.pictures' },
       { id: 'easy', labelKey: 'level.easy' },

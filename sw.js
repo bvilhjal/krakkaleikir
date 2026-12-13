@@ -5,7 +5,7 @@
 'use strict';
 
 // BEGIN GENERATED (node tools/check.js --write)
-var VERSION = '64b1b32138ee';
+var VERSION = '11d23df44e4a';
 var FILES = [
   './',
   'audio/animals/api.mp3',
@@ -1431,15 +1431,15 @@ self.addEventListener('fetch', function (e) {
   e.respondWith(caches.open(CACHE).then(function (c) {
     return c.match(req, { ignoreSearch: true }).then(function (hit) {
       if (hit) return partial(req, hit);
-      // An uncached page opened offline returns to the app root. Serving the
-      // shell at a nested URL would resolve its relative CSS/JS under that
-      // nonexistent directory and leave an inert, unstyled page.
-      if (req.mode === 'navigate') {
+      if (req.mode !== 'navigate') return fetch(req);
+      // Pages outside the offline list (such as tools/listen.html) still work
+      // online. Offline, redirect to the root so relative CSS/JS resolve there.
+      return fetch(req).catch(function (error) {
         return c.match('./').then(function (home) {
-          return home ? Response.redirect(new URL('./', self.location.href).href, 302) : fetch(req);
+          if (!home) throw error;
+          return Response.redirect(new URL('./', self.location.href).href, 302);
         });
-      }
-      return fetch(req);
+      });
     });
   }));
 });

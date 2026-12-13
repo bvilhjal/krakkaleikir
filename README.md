@@ -21,7 +21,9 @@ Educational browser games for kids aged 5+, guided by Kóli the koala; bilingual
 
 Tölutaflan byrjar í frjálsri könnun. „Finndu tölu“ opnar tíu spurninga leik með stjörnum og límmiða. Taflan 1–100 hefur tíu dálka og passar í breidd á síma jafnt sem iPad; talnaleit 1–20 notar fimm dálka og fjórar raðir.
 
-Í Tölum er hvert dýr talið einu sinni; bankaðu aftur á það til að heyra töluna aftur. Stafaleikurinn nær yfir allt íslenska og danska stafrófið. Tungumála- og hljóðval virka líka meðan síðan er opin þótt vafrinn leyfi ekki vistun í `localStorage`.
+Í Tölum er hvert dýr talið einu sinni. Bankaðu á það aftur til að heyra töluna.
+
+Stafaleikurinn nær yfir allt íslenska og danska stafrófið. Ef slökkt er á hljóðinu í orðaleiknum birtist „Kveikja á hljóði“. Bankaðu á þann takka eða hljóðhnappinn efst til að heyra orðið. Tungumála- og hljóðval virka líka meðan síðan er opin þótt vafrinn leyfi ekki vistun í `localStorage`.
 
 Language changes requested during a round take effect at its result screen, or when returning to the menu. A notice shows the pending language; tapping the current language cancels it. Answers, drawings and memory cards stay intact, and each exercise keeps one language throughout. Outside a round, language changes are immediate.
 
@@ -35,15 +37,23 @@ Nýja 1–100 stigið í Tölum æfir að fara yfir tug, t.d. `39 + 6 = ?`, og �
 
 Í Spegli eru röngu svörin algengu mistökin: sama mynd óspegluð, á hvolfi eða snúið hálfan hring. Dragðu mynd í rammann; ef hún er röng hristist hún og fer aftur á sinn stað.
 
-Frjáls teikning í Spegli gefur engar stjörnur. Barnið velur einn af níu litum og teiknar á 10×10 rúðublað, með fingrinum eða með því að banka; spegillinn teiknar spegilmyndina um leið, til hliðar, upp og niður eða í allar áttir. Hver röð hefur sinn tón. „Afturkalla“ tekur síðustu strokuna til baka (líka „Hreinsa“) og „Sýna Kóla“ fær hrós. Myndin geymist meðan appið er opið.
+Frjáls teikning í Spegli gefur engar stjörnur. Barnið velur einn af níu litum og teiknar á 10×10 rúðublað, með fingrinum eða með því að banka; spegillinn teiknar spegilmyndina um leið, til hliðar, upp og niður eða í allar áttir. Hver röð hefur sinn tón. Með „Afturkalla“ má taka allt að 40 aðgerðir til baka, líka „Hreinsa“. Bankaðu á „Sýna Kóla“ til að fá hrós. Myndin geymist meðan appið er opið.
 
-Í Minni má velja „Tveir að spila“: ljónið og mörgæsin skiptast á. Sá sem finnur par fær að gera aftur, annars á hinn leik, og sá sem finnur fleiri pör fær kórónu. Tveggja manna leikur gefur engar stjörnur eða verðlaun.
+Í Minni skiptast ljónið og mörgæsin á þegar valið er „Tveir að spila“. Eftir fyrsta snúning má banka á Kóla til að heyra hver á leik. Sá sem finnur par fær að gera aftur, annars á hinn leik, og sá sem finnur fleiri pör fær kórónu. Tveggja manna leikur gefur engar stjörnur eða verðlaun.
 
 Í Mælingum hafa samanburðarmyndir allar sama kvarða og grunnlínu, svo lengri blýantur er í raun lengri á skjánum. Dragðu blýantinn að græna núllmerkinu fyrir ofan reglustikuna; hann smellur á sinn stað og svarhnapparnir opnast. Örvatakkar færa blýantinn líka; Enter eða „Setja við núll“ stillir hann beint. Reglustikan sýnir 0–10 cm. Vigtin er í jafnvægi: leggðu saman merktu lóðin til að finna þyngd pakkans (1–10 kg). Þetta eru myndrænar mælingar; sentímetri á teikningunni er ekki sentímetri á skjánum.
 
 Orð og myndir notar 20 dýr og 36 hluti (bolta, bíl, hús, epli, regnhlíf, bolla, lest, hjól …); hver umferð hefur tíu ólík markorð, fimm dýr og fimm hluti. Í „Orð → mynd“ les Kóli orðið aldrei upp, því barnið á að lesa það; þegar bankað er á mynd segir hún heiti sitt, líka þegar hún er röng. Veldu rétta mynd við orðið eða rétta orðið við myndina. Rétt svar sýnir bæði mynd og orð saman og les heitið upphátt. Báðar leiðir nota stjörnur og límmiða eins og hinir leikirnir.
 
-Kóli les spurninguna í talblöðru og hreyfir munninn á meðan; bankaðu á hann til að heyra hana aftur. Hann hrósar á íslensku („Frábært!“, „Geggjað!“, „Jibbí!“), líka í dönsku útgáfunni, þar sem merkingin birtist undir. Rangt svar dofnar og spurningin er lesin aftur. Stjörnurnar (1–3) sýna hve margar spurningar voru réttar í fyrstu tilraun (í Minni: hve fáa snúninga þurfti). Markmiðið er að fylla dýragarðinn. Verðlaun fást aðeins fyrir góða umferð (í mesta lagi þrjár spurningar rangar í fyrstu tilraun; í Minni: tvær stjörnur) og í mesta lagi þrisvar úr hverjum leik; gjafirnar þrjár á hverju leikjaspjaldi sýna hve mörg verðlaun eru eftir. Annars segir Kóli hvað þarf til, eða að prófa annan leik. Verðlaunin koma til skiptis: tvisvar nýtt dýr í „Dýragarðinn minn“ á forsíðunni og svo eitthvað nýtt handa Kóla (10 hlutir: hattar, gleraugu, yfirvaraskegg, slaufa og fleira). Í dýragarðinum eru 20 dýr í fimm svæðum: sveitinni, skóginum, tjörninni, gresjunni og garðinum; Kóli býr þar frá byrjun. Kóli fer strax í nýja hlutinn; í „Fataskáp Kóla“ á forsíðunni má klæða hann að vild (einn hlutur á höfuð, augu, munn og háls) og hann klæðist því í öllum leikjum. Þrjú rétt svör í röð í fyrstu tilraun kveikja á stjörnuteljara; við 3, 5, 7 … í röð snýr Kóli sér í hring og konfettí fellur. Bankaðu þrisvar hratt á Kóla til að kitla hann. Hvert rétt svar í röð í fyrstu tilraun hljómar tóni hærra, upp í áttund; í Minni hækkar tónninn með hverju pari í röð. Ef enginn snertir skjáinn í 30 sekúndur sofnar Kóli; bankaðu á hann til að vekja hann og heyra spurninguna aftur.
+Kóli les spurninguna í talblöðrunni og hreyfir munninn á meðan. Bankaðu á hann til að heyra hana aftur. Hann hrósar á íslensku („Frábært!“, „Geggjað!“, „Jibbí!“), líka í dönsku útgáfunni, þar sem merkingin birtist undir. Rangt svar dofnar og spurningin er lesin aftur. Stjörnurnar (1–3) ráðast af fjölda réttra svara í fyrstu tilraun eða fjölda snúninga í Minni.
+
+### Verðlaun og dýragarður
+
+Sjö rétt svör af tíu í fyrstu tilraun gefa verðlaun. Í Minni þarf að fá að minnsta kosti tvær stjörnur. Hver leikur gefur að hámarki þrenn verðlaun. Lituðu gjafirnar á leikjaspjaldinu sýna hvað þú hefur unnið og þær tómu hvað þú getur enn unnið í þeim leik.
+
+Kóli býr í dýragarðinum frá byrjun. Þú getur safnað 19 dýrum til viðbótar og 10 hlutum handa Kóla. Fyrst færðu tvö dýr og síðan einn hlut í fataskápinn. Þannig skiptast verðlaunin á meðan bæði dýr og föt eru eftir. Dýrin eiga heima í sveitinni, skóginum, tjörninni, á gresjunni og í garðinum. Kóli fer strax í nýju fötin. Í „Fataskáp Kóla“ á forsíðunni má velja hvað hann ber á höfði, augum, munni og hálsi í öllum leikjunum.
+
+Þrjú rétt svör í röð í fyrstu tilraun kveikja á stjörnuteljara; við 3, 5, 7 … í röð snýr Kóli sér í hring og konfettí fellur. Bankaðu þrisvar hratt á Kóla til að kitla hann. Hvert rétt svar í röð í fyrstu tilraun hljómar tóni hærra, upp í áttund; í Minni hækkar tónninn með hverju pari í röð. Ef enginn snertir skjáinn í 30 sekúndur sofnar Kóli; bankaðu á hann til að vekja hann og heyra spurninguna aftur.
 
 ## Hljóð
 
@@ -66,7 +76,7 @@ Allt tal er í tilbúnum mp3-skrám (`audio/<mál>/`), gerðum með talgervli Ed
 
 ### Á iPad
 
-Opna síðuna í Safari → deila-hnappurinn → „Bæta við heimaskjá“ (Add to Home Screen). Þá kemur app-tákn á heimaskjáinn og síðan keyrir í fullum skjá án Safari-ramma. Eftir fyrstu heimsókn virkar hún líka án nettengingar: `sw.js` geymir allar skrár (um 14 MB) og leitar að nýrri útgáfu í hvert sinn sem appið er opnað. Ný útgáfa tekur gildi næst þegar valmyndin birtist, aldrei í miðjum leik.
+Opna síðuna í Safari → deila-hnappurinn → „Bæta við heimaskjá“ (Add to Home Screen). Þá kemur app-tákn á heimaskjáinn og síðan keyrir í fullum skjá án Safari-ramma. Þegar `sw.js` hefur sótt leikina og hljóðskrárnar (um 17 MB) má spila án nettengingar. Appið leitar að uppfærslum þegar það er opnað. Síðan endurhleðst sjálfkrafa í valmyndinni nema teikning, aðgerðir sem má afturkalla eða óvistaðar framfarir myndu tapast. Þá bíður uppfærslan þar til síðan er opnuð að nýju.
 
 ## Uppbygging
 
