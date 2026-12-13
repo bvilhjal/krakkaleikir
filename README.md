@@ -83,7 +83,11 @@ Allt tal er í tilbúnum mp3-skrám (`audio/<mál>/`), gerðum með talgervli Ed
 
 ### Á iPad
 
-Opna síðuna í Safari → deila-hnappurinn → „Bæta við heimaskjá“ (Add to Home Screen). Þá kemur app-tákn á heimaskjáinn og síðan keyrir í fullum skjá án Safari-ramma. Þegar `sw.js` hefur sótt leikina og hljóðskrárnar (um 17 MB) má spila án nettengingar. Appið leitar að uppfærslum þegar það er opnað. Síðan endurhleðst sjálfkrafa í valmyndinni nema teikning, aðgerðir sem má afturkalla eða óvistaðar framfarir myndu tapast. Þá bíður uppfærslan þar til síðan er opnuð að nýju.
+Opnaðu síðuna í Safari, ýttu á deila-hnappinn og veldu „Bæta við heimaskjá“ (Add to Home Screen). Þá birtist tákn á heimaskjánum og leikirnir opnast á öllum skjánum.
+
+Leikirnir uppfærast fyrst. Hljóðskrárnar sækjast í bakgrunni og má spila á meðan. Hafðu síðuna opna á netinu í fyrsta sinn svo öll hljóðin (um 18 MB) verði líka tiltæk án nettengingar. Ef sambandið rofnar sækir appið það sem vantar þegar samband kemst á aftur. Ný útgáfa birtist sjálfkrafa í valmyndinni nema teikning, aðgerðir sem má afturkalla eða óvistaðar framfarir myndu tapast.
+
+Vantar nýjan leik? Opnaðu [uppfærslusíðuna](https://bvilhjal.github.io/krakkaleikir/update.html) í sama vafra og þú spilar í. Þú heldur vistuðum stjörnum, dýrum og fötum. Ekki velja „Byrja upp á nýtt“ eða eyða gögnum vefsíðunnar.
 
 ## Uppbygging
 
@@ -91,7 +95,8 @@ Opna síðuna í Safari → deila-hnappurinn → „Bæta við heimaskjá“ (Ad
 index.html            eina síðan: valmynd + leikjasvæði (#tolur, #form, ... í slóðinni)
 games/<leikur>.html   vísa áfram á index.html#<leikur> (gömul bókamerki)
 manifest.webmanifest  stillingar fyrir „Bæta við heimaskjá“
-sw.js                 offline: geymir allar skrár; skráalistinn er búinn til af tools/check.js
+sw.js                 geymir leiki og hljóð fyrir spilun án nets. tools/check.js býr til skráalistann.
+update.html           leitar að nýrri útgáfu á netinu og opnar leikina í sama vafra
 js/i18n.js            allir textar á íslensku og dönsku, tungumálaval og audioVocab(): listi yfir allt tal
 js/common.js          Kóli (talblaðra, svipbrigði), leikjavélin, stig, límmiðar, leiðaval
 js/art.js             teikningar: Kóli og fötin hans, dýrin, dýragarðurinn og hlutirnir (SVG)

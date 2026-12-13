@@ -151,19 +151,28 @@ function walk(rel) {
   return fs.readdirSync(abs).filter((f) => !f.startsWith('.') && rel + '/' + f !== 'audio/manifest.json').sort().flatMap((f) => walk(rel + '/' + f));
 }
 const shipped = SHIP.flatMap(walk).map((p) => p.normalize('NFC')).sort();
+const sw = read('sw.js');
+const re = /\/\/ BEGIN GENERATED[\s\S]*?\/\/ END GENERATED/;
 const hash = crypto.createHash('sha256');
-for (const p of shipped) { hash.update(p + '\0'); hash.update(fs.readFileSync(path.join(ROOT, p))); hash.update('\0'); }
+// A change to the worker itself also gets a separate staging cache.
+hash.update(sw.replace(re, ''));
+const urls = ['./'], clips = {};
+for (const p of shipped) {
+  const data = fs.readFileSync(path.join(ROOT, p));
+  hash.update(p + '\0'); hash.update(data); hash.update('\0');
+  const url = p.split('/').map(encodeURIComponent).join('/');
+  if (p.endsWith('.mp3')) clips[url] = crypto.createHash('sha256').update(data).digest('hex').slice(0, 16);
+  else urls.push(url);
+}
 const version = hash.digest('hex').slice(0, 12);
-const urls = ['./'].concat(shipped.map((p) => p.split('/').map(encodeURIComponent).join('/')));
 const block = '// BEGIN GENERATED (node tools/check.js --write)\n' +
   "var VERSION = '" + version + "';\n" +
   'var FILES = [\n' + urls.map((u) => "  '" + u + "'").join(',\n') + '\n];\n' +
+  'var CLIPS = ' + JSON.stringify(clips, null, 2) + ';\n' +
   '// END GENERATED';
-const sw = read('sw.js');
-const re = /\/\/ BEGIN GENERATED[\s\S]*?\/\/ END GENERATED/;
 if (!re.test(sw)) err('sw.js: generated block markers not found');
 else if (sw.match(re)[0] !== block) {
-  if (WRITE) { fs.writeFileSync(path.join(ROOT, 'sw.js'), sw.replace(re, block)); console.log(`sw.js: wrote ${urls.length} files, version ${version}`); }
+  if (WRITE) { fs.writeFileSync(path.join(ROOT, 'sw.js'), sw.replace(re, block)); console.log(`sw.js: wrote ${urls.length} app files and ${Object.keys(clips).length} clips, version ${version}`); }
   else err('sw.js: offline file list is out of date (run: node tools/check.js --write)');
 }
 
@@ -173,4 +182,4 @@ if (errors.length) {
   process.exit(1);
 }
 const mb = shipped.reduce((s, p) => s + fs.statSync(path.join(ROOT, p)).size, 0) / 1e6;
-console.log(`ok: ${keys.is.size} strings per language, ${Object.keys(VOCAB.is).length}+${Object.keys(VOCAB.da).length} mp3s, ${registered.length} games, ${urls.length} offline files (${mb.toFixed(1)} MB), version ${version}`);
+console.log(`ok: ${keys.is.size} strings per language, ${Object.keys(VOCAB.is).length}+${Object.keys(VOCAB.da).length} mp3s, ${registered.length} games, ${shipped.length + 1} offline files (${mb.toFixed(1)} MB), version ${version}`);

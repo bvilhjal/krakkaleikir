@@ -923,16 +923,29 @@
     if (window.location.protocol !== 'https:' && window.location.hostname !== 'localhost') return;
     var sw = navigator.serviceWorker;
     var hadController = !!sw.controller;
+    function cacheAudio() {
+      if (sw.controller && navigator.onLine !== false) sw.controller.postMessage('kl-audio');
+    }
     sw.addEventListener('controllerchange', function () {
+      cacheAudio();
       if (!hadController) { hadController = true; return; } // first install, nothing old to replace
       updateReady = true;
       reloadForUpdate();
     });
-    sw.register('sw.js').then(function (reg) {
-      document.addEventListener('visibilitychange', function () {
-        if (document.visibilityState === 'visible') reg.update().catch(function () { /* offline */ });
-      });
-    }).catch(function () { /* offline support unavailable */ });
+    cacheAudio();
+    var registration;
+    function checkForUpdate() {
+      if (navigator.onLine === false) return;
+      var update = registration ? registration.update() : sw.register('sw.js', { updateViaCache: 'none' });
+      update.then(function (reg) { registration = reg; }).catch(function () { /* retry when online */ });
+    }
+    function refresh() { cacheAudio(); checkForUpdate(); }
+    checkForUpdate();
+    window.addEventListener('online', refresh);
+    window.addEventListener('pageshow', function (e) { if (e.persisted) refresh(); });
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible') refresh();
+    });
   });
 
   var KL = window.KL = {

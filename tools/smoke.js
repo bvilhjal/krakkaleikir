@@ -47,7 +47,7 @@ function freePort() {
   });
 }
 
-function serve(isOffline) {
+function serve(isOffline, unavailable) {
   return new Promise((resolve) => {
     const srv = http.createServer((req, res) => {
       // The service worker can still reach the server when CDP takes only the page offline.
@@ -55,6 +55,7 @@ function serve(isOffline) {
       let p;
       try { p = decodeURIComponent(new URL(req.url, 'http://localhost').pathname); }
       catch (e) { res.writeHead(400); res.end(); return; }
+      if (unavailable(p)) { res.writeHead(503); res.end('temporarily unavailable'); return; }
       if (p.endsWith('/')) p += 'index.html';
       const file = path.normalize(path.join(ROOT, p));
       if (!file.startsWith(ROOT) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
@@ -255,7 +256,13 @@ const PLAY_MINNI = `(async () => {
 async function main() {
   const exe = findChrome();
   let offline = false;
-  const srv = await serve(() => offline);
+  const missingClip = '/audio/da/sund.kr.41.mp3';
+  let blockClip = false, blockedRequests = 0;
+  const srv = await serve(() => offline, (p) => {
+    if (!blockClip || p !== missingClip) return false;
+    blockedRequests++;
+    return true;
+  });
   const port = srv.address().port;
   const base = 'http://localhost:' + port; // 'localhost' so the service worker may register
   const dbg = await freePort();
@@ -313,7 +320,7 @@ async function main() {
       if (m.method === 'Log.entryAdded' && m.params.entry.level === 'error') {
         const text = m.params.entry.text;
         if (offline && /net::|Failed to load resource/.test(text)) return; // expected while offline
-        pageErrors.push(text);
+        pageErrors.push(text + (m.params.entry.url ? ' at ' + m.params.entry.url : ''));
       }
     });
     await cdp.send('Page.enable');
@@ -365,7 +372,42 @@ async function main() {
     };
 
     console.log('krakkaleikir smoke test — ' + base);
+    const clipCount = fs.readdirSync(path.join(ROOT, 'audio'), { recursive: true }).filter(f => f.endsWith('.mp3')).length;
+    const cachedClips = `caches.open('krakkaleikir-audio').then(c => c.keys()).then(keys => keys.length)`;
+    await test('offline: a failed recording cannot block the new game and retries when online', async () => {
+      // Start on a page that does not register a worker. Seed the old cache
+      // with the wrong recording at a real path and keep one price offline.
+      await cdp.send('Page.navigate', { url: base + '/tools/listen.html' });
+      await waitFor(`document.querySelector('#groups .row')`, 'audio review loaded');
+      const old = 'krakkaleikir-000000000000';
+      const corrected = '/audio/is/sund.gate_q.mp3';
+      await cdp.eval(`(async () => {
+        localStorage.setItem('kl.stars.sund.tickets', '2');
+        const c = await caches.open('${old}');
+        await c.put('${corrected}', await fetch('/audio/is/sund.hut_q.mp3'));
+      })()`);
+      blockClip = true;
+      try {
+        await cdp.send('Page.navigate', { url: base + '/update.html#sund' });
+        await waitFor(`navigator.serviceWorker.controller && document.querySelector('.sund-levels')`, 'pool opens with a missing recording', 30000);
+        assert(await cdp.eval(`KL.getBest('stars.sund.tickets') === 2`), 'progress survived');
+        await waitFor(`${cachedClips}.then(n => n === ${clipCount - 1})`, 'all other audio cached', 90000);
+        assert(blockedRequests > 0, 'clip really failed');
+        const digest = await cdp.eval(`(async () => {
+          const bytes = await (await fetch('${corrected}')).arrayBuffer();
+          return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))).join();
+        })()`);
+        assert(digest === require('crypto').createHash('sha256').update(fs.readFileSync(path.join(ROOT, corrected))).digest().join(), 'corrected recording replaces the stale one');
+      } finally {
+        blockClip = false;
+        await cdp.eval(`localStorage.removeItem('kl.stars.sund.tickets'); window.dispatchEvent(new Event('online'))`);
+      }
+      await waitFor(`caches.has('${old}').then(found => !found)`, 'old cache retired after retry');
+      assert(await cdp.eval(cachedClips) === clipCount, 'every clip is available');
+    });
+
     await cdp.send('Page.navigate', { url: base + '/' });
+    await waitFor(`location.pathname === '/'`, 'menu URL');
     await waitForApp();
 
     await test('menu renders: 11 cards, the zoo, Kóli greets', async () => {
@@ -1957,6 +1999,7 @@ async function main() {
     await test('offline: app loads from cache, nested stray URL redirects to the app', async () => {
       await waitFor(`navigator.serviceWorker.controller !== null`, 'service worker controls the page', 30000);
       await waitFor(`caches.match('./').then((r) => !!r)`, 'app shell cached');
+      await waitFor(`${cachedClips}.then(n => n === ${clipCount})`, 'all recordings cached', 90000);
       offline = true;
       await cdp.send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0, connectionType: 'none' });
       await reloadApp();

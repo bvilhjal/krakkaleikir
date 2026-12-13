@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="is">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Krakkaleikir</title>
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <style>
+    body { font: 1.15rem/1.5 system-ui, sans-serif; color: #3d405b; background: #fff6e9; margin: 15vh auto; padding: 1rem; text-align: center; }
+    a { color: #116579; }
+  </style>
+</head>
+<body>
+  <h1>Krakkaleikir</h1>
+  <p id="status" role="status">Sæki nýjustu leikina…<br><span lang="da">Henter de nyeste spil…</span></p>
+  <p id="retry" hidden>Er netsamband? <a href="">Reyna aftur</a><br>
+    <span lang="da">Er der internetforbindelse? <a href="">Prøv igen</a></span></p>
+  <a href="./">Til baka · <span lang="da">Tilbage</span></a>
+  <script>
+    // Keep this address out of the offline list so an older installation can
+    // reach it. Only leave when the worker controlling this tab confirms it.
+    (async function () {
+      var sw = navigator.serviceWorker;
+      function openGame() { location.replace('./index.html' + location.hash); }
+      if (!sw) { openGame(); return; }
+      document.querySelectorAll('#retry a').forEach(function (a) {
+        a.addEventListener('click', function (e) { e.preventDefault(); location.reload(); });
+      });
+      function retry() {
+        document.getElementById('status').hidden = true;
+        document.getElementById('retry').hidden = false;
+      }
+      setTimeout(retry, 30000);
+      function ask() { if (sw.controller) sw.controller.postMessage('kl-version'); }
+      sw.addEventListener('message', function (e) {
+        if (e.source === sw.controller && e.data && e.data.version) openGame();
+      });
+      sw.addEventListener('controllerchange', ask);
+      try {
+        var reg = await sw.register('sw.js', { updateViaCache: 'none' });
+        if (!reg.installing && !reg.waiting) await reg.update();
+        if (!reg.installing && !reg.waiting) ask();
+      } catch (e) { retry(); }
+    })();
+  </script>
+</body>
+</html>
