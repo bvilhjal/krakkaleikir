@@ -14,7 +14,7 @@
       parts.push('<span class="slot">' + ((lv.id || lv.label) ? '<span>' + KL.levelLabel(lv) + '</span>' : '') + KL.starsRow(stars, 3, 16) + '</span>');
     });
     var won = Math.min(KL.prizesWon(id), KL.PRIZES_PER_GAME), gifts = '';
-    // Kóli is already in the zoo, so there are 29 gifts for 30 possible slots.
+    // Kóli is already in the zoo, so there are fewer gifts than prize slots.
     var available = Math.min(KL.PRIZES_PER_GAME, won + remaining);
     for (var i = 0; i < available; i++) gifts += KL.giftSVG(i < won, 16);
     return (parts.length ? parts.join('') : KL.t('badge.not_played')) +
@@ -93,9 +93,11 @@
     wardrobeHTML();
   };
 
-  // animal versions of the Tölur and Minni card icons
+  // Menu cards that reuse the games' illustrations.
   function icons() {
     var A = KL_ART;
+    var sund = document.querySelector('.game-card[data-nav="sund"] .icon');
+    if (sund) sund.innerHTML = KL_POOL_ART.icon();
     var tolur = document.querySelector('.game-card[data-nav="tolur"] .icon');
     if (tolur) {
       tolur.innerHTML = '<svg width="96" height="84" viewBox="0 0 120 100" aria-hidden="true">' +

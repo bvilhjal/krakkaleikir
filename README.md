@@ -18,6 +18,9 @@ Educational browser games for kids aged 5+, guided by Kóli the koala; bilingual
 | Mælingar (DA: Måling) | Bera saman stærðir, færa blýant að reglustiku og vigta dularfullan pakka | Stærðir: lengstur/stystur og hæst/lægst · cm: dragðu blýantinn að núlli og lestu lengdina · kg: vigt í jafnvægi með 1, 2 og 5 kg lóðum |
 | Orð og myndir (DA: Ord og billeder) | Para heiti dýra og hluta við myndir | Orð → mynd: lesa orðið og velja mynd; mynd sem bankað er á segir heiti sitt · Mynd → orð: lesa og velja orð |
 | Spegill (DA: Spejl) | Finna spegilmynd og draga hana í rammann hinum megin við spegilinn (eða banka á hana) | Myndir: hlutir speglaðir til hliðar · Létt: 3×3 kubbamynstur · Erfitt: 4×4 tvílit mynstur, spegillinn stendur eða liggur · Lita spegilmynd: lita sjálf/ur á rúðunet · Frjáls teikning: spegillinn teiknar hinum megin |
+| Í sund (DA: Badeland) | Lesa verðskrá, leggja saman og velja hvað fæst fyrir tiltekna upphæð | Miðar og klefar · Í sjoppunni · Nákvæm upphæð (allt að 100 kr.) |
+
+Í leiknum „Í sund“ kostar 20 kr. fyrir fullorðinn og 5 kr. fyrir barn að fara í sund. Bankaðu á mynd til að sjá og heyra verðið. Í sjoppunni kostar ís 8 kr., popp 5 kr. og safi 12 kr. Hvað geturðu keypt fyrir nákvæmlega 20 kr.? Ís og safa eða fjóra poka af poppi. Allar lausnir sem ganga upp eru réttar.
 
 Tölutaflan byrjar í frjálsri könnun. „Finndu tölu“ opnar tíu spurninga leik með stjörnum og límmiða. Taflan 1–100 hefur tíu dálka og passar í breidd á síma jafnt sem iPad; talnaleit 1–20 notar fimm dálka og fjórar raðir.
 

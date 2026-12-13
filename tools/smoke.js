@@ -355,7 +355,7 @@ async function main() {
     // the menu cards are static HTML: wait for the scripts too, not just the markup
     const waitForApp = async () => {
       await waitFor(`document.readyState === 'complete' && typeof KL !== 'undefined'`, 'app scripts loaded');
-      await waitFor(`document.querySelectorAll('.game-card').length === 10`, 'menu');
+      await waitFor(`document.querySelectorAll('.game-card').length === 11`, 'menu');
     };
     const reloadApp = async () => {
       await cdp.eval(`window.__beforeReload = true`);
@@ -368,7 +368,7 @@ async function main() {
     await cdp.send('Page.navigate', { url: base + '/' });
     await waitForApp();
 
-    await test('menu renders: 10 cards, the zoo, Kóli greets', async () => {
+    await test('menu renders: 11 cards, the zoo, Kóli greets', async () => {
       assert(await cdp.eval(`document.querySelectorAll('#sticker-grid .sticker').length === 20 && document.querySelectorAll('#sticker-grid .zoo-area').length === 5`), 'zoo: 20 animals in 5 areas');
       assert(await cdp.eval(`KL_ART.ZOO.flatMap((a) => a.animals).sort().join() === KL_ART.ANIMALS.slice().sort().join()`), 'every animal lives in exactly one zoo area');
       assert(await cdp.eval(`document.querySelectorAll('#sticker-grid .family-sticker.waiting').length === 2 && !document.querySelector('[data-family]')`), 'Mom and Dad not here yet');
@@ -969,6 +969,130 @@ async function main() {
       await toMenu();
     });
 
+    // Enumerate baskets independently of the game's generator, once per
+    // combination. Swapping the order of two items is not another solution.
+    const sund = `
+      const prices = { gate: { adult: 20, child: 5 }, hut: { adult: 25, child: 10 }, shop: { ice: 8, pop: 5, juice: 12 } };
+      function baskets(place, budget) {
+        const ids = Object.keys(prices[place]), found = [];
+        function visit(first, left, items) {
+          if (!left) found.push(items);
+          for (let i = first; i < ids.length; i++) {
+            const price = prices[place][ids[i]];
+            if (price <= left) visit(i, left - price, items.concat(ids[i]));
+          }
+        }
+        visit(0, budget, []);
+        return found;
+      }
+    `;
+    await test('sund: posted prices, totals, alternative baskets and recorded prompts in both languages', async () => {
+      await cdp.eval(`(() => {
+        ${sund}
+        const run = KL.runGame, lang = KL_I18N.lang(), sound = KL_SOUND.on();
+        let cfg;
+        try {
+          KL_SOUND.setOn(false);
+          KL.runGame = c => { cfg = c; };
+          for (const l of KL_I18N.LANGS) {
+            KL_I18N.setLang(l);
+            KL.games.sund.start({});
+            const vocab = KL_I18N.audioVocab(l);
+            for (const lv of ['tickets', 'snacks', 'exact']) for (let round = 0; round < 10; round++) {
+              const qs = cfg.makeQuestions(lv), exact = lv === 'exact';
+              const check = (ok, message) => { if (!ok) throw new Error(l + '/' + lv + ': ' + message); };
+              check(qs.length === 10 && new Set(qs.map(q => q.place + '/' + (exact ? q.total : q.items.slice().sort().join()))).size === 10, 'ten distinct questions');
+              if (exact) check(new Set(qs.map(q => q.place)).size === 3, 'all venues visited');
+              for (const [i, q] of qs.entries()) {
+                const rates = prices[q.place], total = q.total;
+                check(Number.isInteger(total) && total > 0 && total <= 100, 'bounded price');
+                if (!exact) {
+                  check(q.place === (lv === 'snacks' ? 'shop' : i < 5 ? 'gate' : 'hut'), 'right venue');
+                  check(q.items.reduce((sum, id) => sum + rates[id], 0) === total, 'correct order total');
+                }
+                const ways = exact && baskets(q.place, total);
+                if (exact) check(ways.length >= 2, 'two ways to spend ' + total + ' at ' + q.place);
+                const spoken = cfg.promptSpeech(q, lv);
+                check(spoken.includes('sund.' + (exact ? 'exact' : q.place) + '_q') && spoken.every(k => k in vocab), 'recorded question');
+                check('sund.kr.' + total in vocab, 'recorded price for ' + total);
+                if (exact) check(spoken.includes('sund.kr.' + total), 'spoken budget');
+                if (round) continue; // one full set of rendered boards per language and level
+                const prompt = document.createElement('div'), choices = document.createElement('div');
+                const answers = cfg.build(q, prompt, choices, lv);
+                for (const [id, price] of Object.entries(rates)) {
+                  const label = prompt.querySelector('.sund-price[data-item="' + id + '"]');
+                  check(label && Number(label.textContent.match(/[0-9]+/)?.[0]) === price, 'price of ' + id);
+                }
+                check(answers.every(a => (a.speechParts || []).every(k => k in vocab)), 'recorded feedback');
+                if (!exact) {
+                  const buttons = [...prompt.querySelectorAll('.sund-order [data-item]')];
+                  const items = buttons.map(b => b.dataset.item);
+                  check(items.sort().join() === q.items.slice().sort().join(), 'pictured order');
+                  buttons[0].click();
+                  check(buttons[0].querySelector('b').textContent === String(rates[buttons[0].dataset.item]) &&
+                    buttons[1].querySelector('b').textContent === '?', 'tapping reveals only one price');
+                  answers.find(a => !a.isCorrect).onTap(false);
+                  check(buttons.every(b => b.querySelector('b').textContent === String(rates[b.dataset.item])) &&
+                    prompt.querySelector('.sund-note').textContent.endsWith('= ?'), 'a miss shows the addends');
+                  const amounts = answers.map(a => Number(a.el.dataset.value));
+                  check(answers.length === 4 && new Set(amounts).size === 4 && amounts.includes(total), 'four distinct choices including the total');
+                  check(answers.every((a, j) => a.isCorrect === (amounts[j] === total) && Number(a.el.textContent.match(/[0-9]+/)?.[0]) === amounts[j]), 'correct visible answer');
+                } else {
+                  const answer = answers[0], extra = Object.keys(rates)[0];
+                  const change = (sign, id) => prompt.querySelector('.sund-' + sign + '[data-item="' + id + '"]').click();
+                  check(answer.retryable && !answer.isCorrect(), 'empty basket fails');
+                  for (const order of ways) {
+                    for (const id of order) change('plus', id);
+                    check(answer.isCorrect(), 'accept ' + order + ' for ' + total);
+                    change('plus', extra);
+                    check(!answer.isCorrect(), 'overpayment rejected');
+                    change('minus', extra);
+                    for (const id of order) change('minus', id);
+                    check(!answer.isCorrect(), 'removing the order invalidates it');
+                  }
+                }
+              }
+            }
+          }
+        } finally { KL.runGame = run; KL_I18N.setLang(lang); KL_SOUND.setOn(sound); }
+      })()`);
+    });
+
+    await test('sund: exact change stays editable after a miss and saves first-try stars', async () => {
+      const sound = await cdp.eval('KL_SOUND.on()');
+      try {
+        await cdp.eval('KL_SOUND.setOn(false)');
+        await openGame('sund');
+        await pickLevel(2);
+        // A 20 kr budget could be met by just one adult. One child or
+        // one bag of popcorn is always too little for a multi-solution target.
+        const item = await cdp.eval(`document.querySelector('.sund-board').dataset.place === 'shop' ? 'pop' : 'child'`);
+        assert(await cdp.eval(`document.querySelector('.sund-plus[data-item="${item}"]').click();
+          document.querySelector('.sund-check').click(); document.querySelector('.sund-check').classList.contains('wrong')`), 'underpayment rejected');
+        await waitFor(`document.querySelector('.sund-check:not(:disabled)')`, 'retry enabled');
+        assert(await cdp.eval(`(() => {
+          const qty = document.querySelector('.sund-qty[data-item="${item}"]');
+          if (Number(qty.textContent) !== 1) return false;
+          document.querySelector('.sund-minus[data-item="${item}"]').click();
+          return Number(document.querySelector('.sund-qty[data-item="${item}"]').textContent) === 0;
+        })()`), 'basket retained and editable after retry');
+        for (let i = 0; i < 10; i++) {
+          assert(await cdp.eval(`(() => {
+            ${sund}
+            const place = document.querySelector('.sund-board').dataset.place;
+            const budget = Number(document.querySelector('.sund-budget').dataset.value);
+            const order = baskets(place, budget)[${i % 2}];
+            for (const id of order) document.querySelector('.sund-plus[data-item="' + id + '"]').click();
+            const check = document.querySelector('.sund-check');
+            check.click();
+            return check.classList.contains('correct') && !document.querySelector('.sund-plus:enabled, .sund-minus:enabled');
+          })()`), 'exact order locks on success, question ' + (i + 1));
+          await waitFor(`document.querySelector('.end-card') || !document.querySelector('.sund-check.correct')`, 'next order');
+        }
+        assert(await cdp.eval(`document.querySelector('.end-card') && localStorage.getItem('kl.stars.sund.exact') === '2'`), 'nine first tries earned two stars');
+      } finally { await toMenu(); await cdp.eval(`KL_SOUND.setOn(${sound})`); }
+    });
+
     await test('spegill: one true reflection per question; the wrong ones are the usual mix-ups', async () => {
       const errors = await cdp.eval(`(() => {
         const original = KL.runGame, errors = [];
@@ -1379,6 +1503,8 @@ async function main() {
       ['spegill', 0, 'spegill.pictures', null],
       ['spegill', 1, 'spegill.easy', null],
       ['spegill', 2, 'spegill.hard', null],
+      ['sund', 0, 'sund.tickets', '.sund-order button'],
+      ['sund', 1, 'sund.snacks', '.sund-order button'],
       ['ordmyndir', 0, 'ordmyndir.pictures', '.animal-prompt'],
       ['ordmyndir', 1, 'ordmyndir.words', '.animal-prompt']
     ]) {
@@ -1772,18 +1898,19 @@ async function main() {
           await toMenu();
           for (const lang of ['is', 'da']) {
             await cdp.eval(`document.querySelector('[data-lang="${lang}"]').click()`);
-            for (const [id, lv] of [['tolur', 3], ['tolur', 4], ['spegill', 3]]) {
+            for (const [id, lv] of [['tolur', 3], ['tolur', 4], ['spegill', 3], ['sund', 0], ['sund', 1], ['sund', 2]]) {
               await openGame(id);
               await pickLevel(lv);
-              await sleep(400);
+              // Measure after the question slides in, even on a busy machine.
+              await cdp.eval(`Promise.all(document.querySelector('.q-stage').getAnimations().map(a => a.finished)).then(() => true)`);
               assert(await cdp.eval(fits), id + ' workbook fits at ' + width + '/' + lang);
               assert(await cdp.eval(`(() => {
                 const card = document.querySelector('#game .question-card').getBoundingClientRect();
-                return [...document.querySelectorAll('.workbook, .paint-board, .shape-equation, .work-equation')].every((el) => {
+                return [...document.querySelectorAll('.workbook, .paint-board, .shape-equation, .work-equation, .sund-board, .sund-price, .sund-check')].every((el) => {
                   const r = el.getBoundingClientRect();
                   return r.left >= card.left && r.right <= card.right && el.scrollWidth <= el.clientWidth + 1;
                 });
-              })()`), 'workbook is not clipped');
+              })()`), id + ' level ' + lv + ' is not clipped at ' + width + '/' + lang);
               if (width === 390 && lang === 'is') await shot(id + '-workbook-' + lv + '-mobile');
               await toMenu();
             }
@@ -1873,17 +2000,17 @@ async function main() {
         await cdp.eval(`KL_I18N.setLang('${lang}'); KL.nav('talnatafla'); document.querySelector('[data-view="snake"]').click(); document.querySelector('[data-step="10"]').click()`);
         assert(await cdp.eval(`document.querySelector('.number-value').textContent === '10' && document.querySelectorAll('.snake-board .number-cell').length === 101`), 'snake works offline in ' + lang);
         await toMenu();
-        for (const [id, lv, selector] of [['tolur', 3, '.work-equation'], ['tolur', 4, '.shape-equation'], ['spegill', 3, '.paint-target']]) {
+        for (const [id, lv, selector] of [['tolur', 3, '.work-equation'], ['tolur', 4, '.shape-equation'], ['spegill', 3, '.paint-target'], ['sund', 2, '.sund-budget']]) {
           await cdp.eval(`KL.nav('${id}')`);
           await pickLevel(lv);
           assert(await cdp.eval(`!!document.querySelector('${selector}')`), id + ' workbook opens offline in ' + lang);
           await toMenu();
         }
-        const cached = await cdp.eval(`Promise.all(['num.0', 'tolur.shape_q', 'tolur.plus', 'tolur.equals', 'tolur.unknown', 'spegill.paint_q', 'spegill.paint_hint'].map(async (key) => {
+        const cached = await cdp.eval(`Promise.all(['num.0', 'tolur.shape_q', 'tolur.plus', 'tolur.equals', 'tolur.unknown', 'spegill.paint_q', 'spegill.paint_hint', 'sund.gate_q', 'sund.hut_q', 'sund.shop_q', 'sund.exact_q'].map(async (key) => {
           const r = await fetch('audio/${lang}/' + key + '.mp3', { headers: { Range: 'bytes=0-63' } });
           return r.status === 206 && (await r.arrayBuffer()).byteLength === 64;
         }))`);
-        assert(cached.every(Boolean), 'all seven new speech clips cached with byte-range support in ' + lang);
+        assert(cached.every(Boolean), 'workbook speech clips cached with byte-range support in ' + lang);
       }
       await cdp.eval(`KL_I18N.setLang('is')`);
       await toMenu();

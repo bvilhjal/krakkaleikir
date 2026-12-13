@@ -1,0 +1,146 @@
+/* A visit to the pool. The price board and the items below it use the same
+   pictures. Keep these visible together, even on a narrow phone. */
+.sund-scene { overflow: hidden; border-radius: 18px; }
+.sund-scene > svg { width: 100%; height: auto; display: block; }
+.guide + .sund-scene { margin-top: 16px; }
+.sund-levels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.sund-levels .level-btn { min-width: 0; padding: 18px 6px; border-width: 3px; border-radius: 20px; box-shadow: none; }
+.sund-levels .level-btn:first-child { border-color: #9BDDE3; background: #E8FAFA; }
+.sund-levels .lv-label { font-size: clamp(1.05rem, 3.1vw, 1.5rem); }
+.sund-levels .level-btn > span:first-child { display: flex; justify-content: center; }
+.sund-levels .level-btn > span:first-child svg { width: clamp(42px, 7vw, 65px); height: auto; }
+.sund-levels .level-btn > span:first-child svg + svg { margin-left: -6px; transform: rotate(8deg); }
+.sund-levels .level-btn:hover { border-color: #106E85; }
+
+.sund-prompt { gap: 6px; padding: 6px 0 0; }
+.sund-board { width: 100%; border-radius: 18px; overflow: hidden; background: #DFF5F6; }
+.sund-board .sund-scene { border-radius: 0; }
+.sund-sign {
+  display: flex; justify-content: center; gap: 18px; align-items: center;
+  font-size: clamp(1.1rem, 3.2vw, 1.45rem); background: #116579; color: white; padding: 6px 10px;
+}
+.sund-sign strong:only-child::before, .sund-sign strong:only-child::after {
+  content: ""; display: inline-block; vertical-align: middle; width: 6px; height: 6px;
+  margin: 0 14px 3px; border-radius: 50%; background: #FFDE77;
+}
+.sund-budget {
+  display: inline-flex; gap: 6px; align-items: center; padding: 2px 12px 2px 6px;
+  border-radius: 12px; font-size: .86em; color: #693D00; background: #FFEBAC;
+}
+.sund-budget svg { width: 32px; height: 32px; }
+.sund-budget b { font-size: 1.3em; }
+.sund-rates { display: flex; justify-content: center; gap: 10px; padding: 10px; }
+.sund-rate { flex: 1 1 0; min-width: 0; max-width: 312px; border-radius: 13px; background: white; }
+.sund-rate button, .sund-order button {
+  font: inherit; color: inherit; background: transparent; cursor: pointer; border: 0;
+  touch-action: manipulation; padding: 0; border-radius: 12px;
+}
+.sund-rate button:focus-visible { outline-offset: -3px; }
+.sund-price {
+  display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 76px;
+}
+.sund-price span { font-size: clamp(1rem, 2.8vw, 1.24rem); font-weight: 700; }
+.sund-price b { display: block; font-size: 1.3em; color: #0B687B; }
+.sund-price svg { width: clamp(44px, 8vw, 60px); height: auto; }
+.sund-price:active, .sund-order button:active, .sund-step button:active { transform: scale(.94); }
+.sund-step { display: flex; justify-content: center; align-items: center; gap: 3px; padding: 0 0 9px; }
+.sund-step button {
+  background: #116579; color: white; width: 46px; height: 44px;
+  font: 800 1.7rem/1 system-ui, sans-serif;
+}
+.sund-step .sund-minus { color: #154E5F; background: #DFF5F6; }
+.sund-step button:disabled { background: #F1F3F4; color: #9CAFB6; cursor: default; }
+.sund-qty { width: 40px; font-weight: 800; font-size: 1.45rem; }
+
+.sund-order {
+  display: flex; justify-content: center; align-items: center; gap: clamp(2px, 1.4vw, 12px);
+  width: 100%; min-height: 60px; padding: 5px 0 0;
+}
+.sund-order button {
+  display: flex; flex-direction: column; align-items: center; position: relative; font-weight: 800;
+  width: clamp(44px, 14vw, 80px);
+}
+.sund-order button + button::before {
+  content: "+"; position: absolute; top: 28%; left: calc(-1 * clamp(2px, 1.4vw, 12px) / 2);
+  transform: translateX(-50%); color: #627186; font-size: clamp(1rem, 3vw, 1.5rem);
+}
+.sund-order button b {
+  margin-top: -1px; min-width: 40px; border-radius: 10px; line-height: 1.35;
+  background: #EFF2F7; color: #566580; font-size: 1.1rem;
+}
+.sund-order .shown b { background: #FFEBAC; color: #693D00; }
+.sund-order svg { width: clamp(42px, 11vw, 70px); height: auto; }
+.sund-order > span { display: inline-flex; align-items: center; gap: 3px; font-weight: 800; font-size: clamp(1rem, 3.6vw, 1.35rem); }
+.sund-order > svg, .sund-order > span svg { max-width: 52px; }
+.sund-order:empty::before {
+  content: ""; border: 2px dashed #B0CFD5; border-radius: 14px;
+  width: min(96%, 340px); height: 44px; background: #F6FCFD;
+}
+.sund-note { color: #505574; font-weight: 700; min-height: 1.3em; font-size: clamp(1rem, 2.8vw, 1.27rem); }
+.sund-answers, .sund-actions { margin-top: 12px; gap: 10px; }
+.sund-answers .answer {
+  min-height: clamp(60px, 10vw, 80px); border: 3px solid #E8B653; color: #654418;
+  font-size: clamp(1.65rem, 4.7vw, 2.35rem); line-height: 1.1; padding: 8px 0;
+}
+.sund-answers .answer:not(.correct):not(.wrong) { background: #FFF4CF; box-shadow: 0 3px 0 #E8B653; }
+.sund-answers small { font-size: .6em; }
+.sund-actions { display: flex; justify-content: center; }
+.answer.sund-check { min-height: 56px; padding: 9px 36px; font-size: 1.45rem; border-width: 3px; }
+.answer.sund-check:not(.correct):not(.wrong) { background: #126C7C; border-color: #126C7C; color: white; box-shadow: 0 3px 0 #0C4C5B; }
+.sund-answers .answer.correct { color: #1D643C; border-color: var(--good); }
+.sund-answers .answer.wrong { border-color: var(--bad); }
+.sund-answers .answer:active, .answer.sund-check:active { box-shadow: none; }
+
+@media (max-width: 600px) {
+  .sund-levels { grid-template-columns: 1fr; gap: 9px; margin: 12px 0 0; }
+  .sund-levels .level-btn { min-height: 74px; padding: 6px; display: grid; grid-template-columns: 32% 1fr; gap: 0 3px; }
+  .sund-levels .level-btn > span:first-child { grid-row: 1 / span 2; }
+  .sund-levels .lv-label { align-self: end; font-size: 1.16rem; }
+  .sund-levels .lv-stars { justify-self: center; align-self: start; }
+  .sund-levels .lv-label:last-child { grid-row: 1 / span 2; align-self: center; }
+  .sund-levels .level-btn > span:first-child svg { width: 40px; }
+  .sund-sign { gap: 8px; padding: 5px 3px; }
+  .sund-budget { gap: 4px; padding-right: 7px; }
+  .sund-budget svg { width: 23px; height: 25px; }
+  .sund-rates { gap: 5px; padding: 6px; }
+  .sund-rate .sund-price { flex-direction: column; gap: 0; padding: 4px 0; }
+  .sund-price span { font-size: .96rem; line-height: 1.2; }
+  .sund-edit { flex-direction: column; }
+  .sund-edit .sund-rate { display: flex; align-items: center; max-width: none; padding: 0 5px; }
+  .sund-edit .sund-price { min-height: 52px; flex-direction: row; justify-content: flex-start; gap: 4px; }
+  .sund-edit .sund-price span { text-align: left; }
+  .sund-step { padding: 0; gap: 0; }
+  .sund-qty { width: 33px; }
+  .sund-step button { width: 44px; }
+  .sund-order { min-height: 50px; }
+  .sund-order > span svg { max-width: 36px; }
+  .sund-answers { gap: 9px; }
+}
+/* Keep the answer row within reach in landscape on a tablet. */
+@media (min-width: 601px) and (max-height: 830px) {
+  .question-card:has(.sund-prompt) { max-width: 740px; margin: auto; padding-block: 12px; }
+  .sund-rates { padding: 6px; }
+  .sund-price { min-height: 64px; }
+  .sund-order button svg { width: 58px; }
+  .sund-answers .answer { min-height: 64px; }
+}
+@media (max-width: 600px) and (max-height: 740px) {
+  .question-card:has(.sund-prompt) .bubble { padding: 7px 28px 7px 10px; }
+  .question-card:has(.sund-prompt) .bubble-text { font-size: 1.05rem; }
+  .sund-prompt { gap: 3px; padding-top: 0; }
+  .sund-actions, .sund-answers { margin-top: 6px; }
+}
+@media (max-width: 375px) {
+  body:has(.sund-scene) .topbar { gap: 5px; padding-inline: 8px; }
+  body:has(.sund-scene) .topbar h1 { font-size: 1.3rem; }
+  body:has(.sund-scene) .topbar :is(.back-btn, .sound-toggle, button[data-lang]) {
+    width: 44px; height: 44px; min-height: 44px; padding: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sund-float { animation: sund-bob 3.2s ease-in-out infinite; }
+  .sund-glint { animation: sund-shine 2.2s ease-in-out infinite; }
+  .sund-hop { animation: hop-in .28s ease-out; }
+  @keyframes sund-bob { 0%, 100% { transform: translateY(1px); } 50% { transform: translateY(-4px); } }
+  @keyframes sund-shine { 50% { opacity: .24; } }
+}

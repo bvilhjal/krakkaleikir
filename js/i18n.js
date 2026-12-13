@@ -23,6 +23,7 @@
       'game.maelingar': 'Mælingar',
       'game.ordmyndir': 'Orð og myndir',
       'game.spegill': 'Spegill',
+      'game.sund': 'Í sund',
       'desc.tolur': 'Teldu, reiknaðu og leystu formagátur',
       'desc.talnatafla': 'Tölutafla og talnaslanga upp í 100',
       'desc.bokstafir': 'Hlustaðu og finndu staf eða orð',
@@ -33,6 +34,7 @@
       'desc.maelingar': 'Mældu, vigtaðu og berðu saman',
       'desc.ordmyndir': 'Paraðu orðin og myndirnar',
       'desc.spegill': 'Finndu og litaðu spegilmyndina',
+      'desc.sund': 'Reiknaðu með Kóla í sundlauginni',
       'footer.note': 'Stjörnur, dýrin og föt Kóla geymast í þessum vafra.',
       'footer.temporary': 'Ekki tókst að vista nýjar framfarir. Þær haldast meðan síðan er opin.',
       'language.name': 'Íslenska',
@@ -54,6 +56,7 @@
       'title.maelingar': 'Mælingar — Krakkaleikir',
       'title.ordmyndir': 'Orð og myndir — Krakkaleikir',
       'title.spegill': 'Spegill — Krakkaleikir',
+      'title.sund': 'Í sund með Kóla — Krakkaleikir',
       'level.q': 'Hvað eigum við að prófa?',
       'level.easy': 'Létt',
       'level.hard': 'Erfitt',
@@ -165,6 +168,21 @@
       'minni.tie': 'Jafntefli! Þið eruð bæði frábær!',
       'minni.duo_pairs': '{n} pör', 'minni.duo_pairs_one': '{n} par',
       'mynstur.q': 'Hvað kemur næst?',
+      'sund.tickets': 'Miðar og klefar',
+      'sund.snacks': 'Í sjoppunni',
+      'sund.exact': 'Nákvæm upphæð',
+      'sund.gate': 'Sundmiðar', 'sund.hut': 'Klefaleiga', 'sund.shop': 'Sjoppan',
+      'sund.adult': 'Fullorðinn', 'sund.child': 'Barn',
+      'sund.ice': 'Ís', 'sund.pop': 'Popp', 'sund.juice': 'Safi',
+      'sund.gate_q': 'Hvað kostar í sund fyrir alla?',
+      'sund.hut_q': 'Hvað kostar að leigja klefa fyrir alla?',
+      'sund.shop_q': 'Hvað kostar þetta allt saman?',
+      'sund.exact_q': 'Veldu með plús og mínus. Notaðu alla peningana!',
+      'sund.more': 'Þú átt enn peninga eftir!',
+      'sund.less': 'Þetta er of dýrt!',
+      'sund.tap': 'Bankaðu á myndirnar til að sjá verðið.',
+      'sund.plus': 'Bæta við', 'sund.minus': 'Taka frá',
+      'sund.check': 'Athuga', 'sund.total': 'Samtals', 'sund.budget': 'Þú átt',
       'maelingar.compare': 'Stærðir',
       'maelingar.size': 'Stærð {n}',
       'maelingar.longest': 'Hvaða blýantur er lengstur?',
@@ -290,6 +308,7 @@
       'game.maelingar': 'Måling',
       'game.ordmyndir': 'Ord og billeder',
       'game.spegill': 'Spejl',
+      'game.sund': 'Badeland',
       'desc.tolur': 'Tæl, regn og løs figurgåder',
       'desc.talnatafla': 'Taltavle og talslange op til 100',
       'desc.bokstafir': 'Lyt og find bogstav eller ord',
@@ -300,6 +319,7 @@
       'desc.maelingar': 'Mål, vej og sammenlign',
       'desc.ordmyndir': 'Match ord og billeder',
       'desc.spegill': 'Find og farvelæg spejlbilledet',
+      'desc.sund': 'Regn med Kóli i badeland',
       'footer.note': 'Stjerner, dyrene og Kólis tøj gemmes i denne browser.',
       'footer.temporary': 'Nye fremskridt kunne ikke gemmes. De beholdes, mens siden er åben.',
       'language.name': 'Dansk',
@@ -321,6 +341,7 @@
       'title.maelingar': 'Måling — Krakkaleikir',
       'title.ordmyndir': 'Ord og billeder — Krakkaleikir',
       'title.spegill': 'Spejl — Krakkaleikir',
+      'title.sund': 'I badeland med Kóli — Krakkaleikir',
       'level.q': 'Hvad skal vi prøve?',
       'level.easy': 'Let',
       'level.hard': 'Svær',
@@ -432,6 +453,21 @@
       'minni.tie': 'Uafgjort! I er begge seje!',
       'minni.duo_pairs': '{n} par', 'minni.duo_pairs_one': '{n} par',
       'mynstur.q': 'Hvad kommer næst?',
+      'sund.tickets': 'Billetter og hytter',
+      'sund.snacks': 'I kiosken',
+      'sund.exact': 'Ram beløbet',
+      'sund.gate': 'Billetter', 'sund.hut': 'Hytteleje', 'sund.shop': 'Kiosken',
+      'sund.adult': 'Voksen', 'sund.child': 'Barn',
+      'sund.ice': 'Is', 'sund.pop': 'Popcorn', 'sund.juice': 'Juice',
+      'sund.gate_q': 'Hvad koster billetterne i alt?',
+      'sund.hut_q': 'Hvad koster det at leje hytter til alle?',
+      'sund.shop_q': 'Hvad koster det hele?',
+      'sund.exact_q': 'Vælg med plus og minus. Brug alle pengene!',
+      'sund.more': 'Du har stadig penge tilbage!',
+      'sund.less': 'Det er for dyrt!',
+      'sund.tap': 'Tryk på billederne for at se prisen.',
+      'sund.plus': 'Tilføj', 'sund.minus': 'Fjern',
+      'sund.check': 'Tjek', 'sund.total': 'I alt', 'sund.budget': 'Du har',
       'maelingar.compare': 'Størrelser',
       'maelingar.size': 'Størrelse {n}',
       'maelingar.longest': 'Hvilken blyant er længst?',
@@ -625,6 +661,7 @@
     'klukkan.read_q', 'klukkan.set_b', 'klukkan.pick_b',
     'minni.start', 'minni.end_title', 'talnatafla.start', 'talnatafla.say_higher', 'talnatafla.say_lower',
     'mynstur.q', 'maelingar.longest', 'maelingar.shortest', 'maelingar.tallest',
+    'sund.gate_q', 'sund.hut_q', 'sund.shop_q', 'sund.exact_q', 'sund.more', 'sund.less',
     'maelingar.lowest', 'maelingar.ruler_q', 'maelingar.weight_q', 'maelingar.move_q',
     'ordmyndir.picture_q', 'ordmyndir.word_q', 'spegill.q', 'spegill.hint', 'spegill.paint_q', 'spegill.paint_hint',
     'spegill.free_q', 'minni.start2', 'minni.win1', 'minni.win2', 'minni.tie'
@@ -671,6 +708,17 @@
     var S = STR[l], v = {}, a, b, c, h;
     PHRASES.forEach(function (k) { v[k] = S[k]; });
     for (a = 0; a <= 100; a++) v['num.' + a] = S['num.' + a];
+    // Admission and budgets use multiples of five. The kiosk adds a few
+    // other prices. Icelandic króna is feminine, including in 21, 32, etc.
+    var amounts = [8, 12, 13, 16, 17, 18, 21, 24, 26, 28, 29, 32, 33, 37, 38, 41, 42];
+    for (a = 5; a <= 100; a += 5) amounts.push(a);
+    amounts.forEach(function (n) {
+      var words = S['num.' + n], unit = n % 10;
+      if (l === 'is' && n >= 20 && unit >= 1 && unit <= 4) {
+        words = S['num.' + (n - unit)] + ' og ' + ['', 'ein', 'tvær', 'þrjár', 'fjórar'][unit];
+      }
+      v['sund.kr.' + n] = words + (l === 'da' ? ' kroner' : n >= 20 && unit === 1 ? ' króna' : ' krónur');
+    });
     for (a = 1; a <= 10; a++) {
       v['maelingar.cm.' + a] = fill(S[a === 1 ? 'maelingar.cm_one' : 'maelingar.cm_many'], { n: S['num.' + a] });
       v['maelingar.kg.' + a] = fill(S['maelingar.kg'], { n: S['hour.' + a] });
